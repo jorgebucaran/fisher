@@ -30,6 +30,11 @@ set --local BASENAME --regex -- '[^/]+$'
     string match -- \~/nope <$__fish_config_dir/fish_plugins
 ) = \~/nope
 
+@test "exit status" (
+    fisher install tests/ponyo ~/nope >/dev/null 2>&1
+    echo $status
+) = 1
+
 @test "fisher remove" (
     fisher remove tests/ponyo >/dev/null
 ) "$ponyo" = ""
