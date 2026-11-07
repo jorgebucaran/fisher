@@ -8,8 +8,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             echo "fisher, version $fisher_version"
         case "" -h --help
             echo "Usage: fisher install   <plugins...>  Install plugins"
-            echo "       fisher remove    <plugins...>  Remove installed plugins" 
-            echo "       fisher uninstall <plugins...>  Remove installed plugins (alias)" 
+            echo "       fisher remove    <plugins...>  Remove installed plugins"
+            echo "       fisher uninstall <plugins...>  Remove installed plugins (alias)"
             echo "       fisher update    <plugins...>  Update installed plugins"
             echo "       fisher update                  Update all installed plugins"
             echo "       fisher list    [<regex>]       List installed plugins matching regex"
@@ -28,26 +28,30 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local install_plugins
             set --local update_plugins
             set --local remove_plugins
-            set --local arg_plugins $argv[2..-1]
+            set --local new_plugins $argv[2..-1]
             set --local old_plugins $_fisher_plugins
-            set --local new_plugins
-
-            test -e $fish_plugins && set --local file_plugins (string match --regex -- '^[^\s]+$' <$fish_plugins | string replace -- \~ ~)
+            set --local file_plugins (test -e $fish_plugins && string match --regex -- '^[^\s]+$' <$fish_plugins)
 
             if ! set --query argv[2]
                 if test "$cmd" != update
                     echo "fisher: Not enough arguments for command: \"$cmd\"" >&2 && return 1
-                else if ! set --query file_plugins
+                else if ! set --query file_plugins[1]
                     echo "fisher: \"$fish_plugins\" file not found: \"$cmd\"" >&2 && return 1
                 end
-                set arg_plugins $file_plugins
-            else if test "$cmd" = install && ! set --query old_plugins[1] 
-                set --append arg_plugins $file_plugins
+                set new_plugins $file_plugins
+            else if test "$cmd" = install && ! set --query old_plugins[1]
+                set --append new_plugins $file_plugins
             end
 
-            for plugin in $arg_plugins
-                set plugin (test -e "$plugin" && realpath $plugin || string lower -- $plugin)
-                contains -- "$plugin" $new_plugins || set --append new_plugins $plugin
+            for array in file_plugins new_plugins
+                set --local plugins
+
+                for plugin in (string replace -- \~ ~ $$array)
+                    set plugin (string match --quiet --regex -- '^[/.]' $plugin || test -e "$plugin" && builtin realpath --no-symlinks $plugin || string lower -- $plugin)
+                    contains -- $plugin $plugins || set --append plugins $plugin
+                end
+
+                set $array (string replace --regex -- "^$HOME" \~ $plugins)
             end
 
             if set --query argv[2]
@@ -90,6 +94,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 $fish_path --command "
                     if test -e $plugin
                         command cp -Rf $plugin/* $source
+                    else if string match --quiet -- /\* $plugin
+                        echo fisher: Plugin not found: \\\"$plugin\\\" >&2
+                        command rm -rf $source
                     else
                         set resp (command mktemp)
                         set temp (command mktemp -d)
@@ -206,22 +213,14 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
             command rm -rf $source_plugins
 
-            if set --query _fisher_plugins[1]
-                set --local commit_plugins
+            set --local commit_plugins
 
-                for plugin in $file_plugins
-                    contains -- (string lower -- $plugin) (string lower -- $_fisher_plugins) && set --append commit_plugins $plugin
-                end
-
-                for plugin in $_fisher_plugins
-                    contains -- (string lower -- $plugin) (string lower -- $commit_plugins) || set --append commit_plugins $plugin
-                end
-
-                string replace --regex -- $HOME \~ $commit_plugins >$fish_plugins
-            else
-                set --erase _fisher_plugins
-                command rm -f $fish_plugins
+            for plugin in $file_plugins $_fisher_plugins
+                contains -- $plugin $remove_plugins || contains -- $plugin $commit_plugins || set --append commit_plugins $plugin
             end
+
+            test -z "$commit_plugins" && command rm -f $fish_plugins || printf "%s\n" $commit_plugins >$fish_plugins
+            set --query _fisher_plugins[1] || set --erase _fisher_plugins
 
             set --local total (count $install_plugins) (count $update_plugins) (count $remove_plugins)
 

@@ -24,6 +24,12 @@ set --local BASENAME --regex -- '[^/]+$'
     string match --regex -- "[^/]+\$" <$__fish_config_dir/fish_plugins | string join " "
 ) = "fisher fishtape ponyo"
 
+@test "fish_plugins keeps lines" (
+    echo \~/nope >>$__fish_config_dir/fish_plugins
+    fisher update tests/ponyo >/dev/null
+    string match -- \~/nope <$__fish_config_dir/fish_plugins
+) = \~/nope
+
 @test "fisher remove" (
     fisher remove tests/ponyo >/dev/null
 ) "$ponyo" = ""
