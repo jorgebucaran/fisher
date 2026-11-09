@@ -98,7 +98,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set temp (command mktemp -d)
                         set repo (string split -- \@ \$argv[1]) || set repo[2] HEAD
 
-                        if set path (string replace --regex -- '^(https://)?gitlab.com/' '' \$repo[1])
+                        if set path (string replace --regex -- '^gitlab.com/' '' \$repo[1])
                             set name (string split -- / \$path)[-1]
                             set url https://gitlab.com/\$path/-/archive/\$repo[2]/\$name-\$repo[2].tar.gz
                         else if string match --quiet -- \*/\*/\* \$repo[1]
