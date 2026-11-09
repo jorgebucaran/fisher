@@ -132,8 +132,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         command rm -rf \$temp
                     end
-
-                    set files \$argv[2]/* && string match --quiet --regex -- .+\.fish\\\$ \$files
                 " (string replace --regex -- '^~' ~ $plugin) $source &
 
                 set --append pid_list (jobs --last --pid)
