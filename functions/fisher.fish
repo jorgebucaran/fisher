@@ -111,11 +111,18 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         if test \"\$http\" = 200 && command tar -xzC \$temp -f \$resp 2>/dev/null
                             command cp -Rf \$temp/*/* \$argv[2]
-                        else if test \"\$http\" = 403
-                            echo fisher: GitHub API rate limit exceeded \(HTTP 403\) >&2
-                            command rm -rf \$argv[2]
                         else
-                            echo fisher: Invalid plugin name or host unavailable: \\\"\$argv[1]\\\" >&2
+                            switch \$http
+                                case 404
+                                    echo fisher: Plugin not found: \\\"\$argv[1]\\\" >&2
+                                case 403 429
+                                    echo fisher: Access denied or rate limit exceeded: \\\"\$argv[1]\\\" >&2
+                                case 000 5\*
+                                    echo fisher: Host unavailable: \\\"\$argv[1]\\\" >&2
+                                case \*
+                                    echo fisher: Download failed: \\\"\$argv[1]\\\" >&2
+                            end
+
                             command rm -rf \$argv[2]
                         end
 
