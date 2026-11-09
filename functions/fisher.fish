@@ -21,9 +21,11 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
         case ls list
             string match --entire --regex -- "$argv[2]" $_fisher_plugins
         case install update remove uninstall
-            isatty || read --local --null --array stdin && set --append argv $stdin
-
             test "$cmd" = uninstall && set cmd remove
+
+            if ! set --query argv[2] && test "$cmd" != update
+                isatty || read --local --null --array stdin && set --append argv $stdin
+            end
 
             set --local install_plugins
             set --local update_plugins
