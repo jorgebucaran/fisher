@@ -101,6 +101,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         if set path (string replace --regex -- '^(https://)?gitlab.com/' '' \$repo[1])
                             set name (string split -- / \$path)[-1]
                             set url https://gitlab.com/\$path/-/archive/\$repo[2]/\$name-\$repo[2].tar.gz
+                        else if string match --quiet -- \*/\*/\* \$repo[1]
+                            set url https://\$repo[1]/archive/\$repo[2].tar.gz
                         else
                             set url https://api.github.com/repos/\$repo[1]/tarball/\$repo[2]
                         end

@@ -29,7 +29,7 @@ To install plugins, use the `install` command and point it to the GitHub reposit
 fisher install jorgebucaran/nvm.fish
 ```
 
-> Wanna install from GitLab? No problemo—just prepend `gitlab.com/` to the plugin path.
+> To install from GitLab, Codeberg, SourceHut, or any Gitea or Forgejo server, prepend the host to the plugin path: `gitlab.com/owner/repo`, `codeberg.org/owner/repo`, `git.sr.ht/~owner/repo`.
 
 You can also snag a specific version of a plugin by adding an `@` symbol after the plugin name, followed by a tag, branch, or [commit](https://git-scm.com/docs/gitglossary#Documentation/gitglossary.txt-aiddefcommit-ishacommit-ishalsocommittish).
 
