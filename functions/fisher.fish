@@ -153,8 +153,12 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     end
                     printf "%s\n" Removing\ (set_color red --bold)$plugin(set_color normal) "         "$$plugin_files_var
                     set --erase _fisher_plugins[(contains --index -- "$plugin" $_fisher_plugins)]
+                else if ! test -e $source
+                    continue
+                else if ! set --query files[1]
+                    echo "fisher: Not a plugin: \"$plugin\"" >&2
+                    continue
                 else
-                    test -e $source || continue
                     set --local conflict_files
 
                     for file in (string replace -- $source/ $fisher_path/ $files)
