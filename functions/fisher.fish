@@ -99,22 +99,23 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set resp (command mktemp)
                         set temp (command mktemp -d)
                         set repo (string split -- \@ \$argv[1]) || set repo[2] HEAD
+                        set dir (string split --max 1 -- // \$repo[1]) || set dir[2] .
 
-                        if set path (string replace --regex -- '^gitlab.com/' '' \$repo[1])
+                        if set path (string replace --regex -- '^gitlab.com/' '' \$dir[1])
                             set name (string split -- / \$path)[-1]
                             set url https://gitlab.com/\$path/-/archive/\$repo[2]/\$name-\$repo[2].tar.gz
-                        else if string match --quiet -- \*/\*/\* \$repo[1]
-                            set url https://\$repo[1]/archive/\$repo[2].tar.gz
+                        else if string match --quiet -- \*/\*/\* \$dir[1]
+                            set url https://\$dir[1]/archive/\$repo[2].tar.gz
                         else
-                            set url https://api.github.com/repos/\$repo[1]/tarball/\$repo[2]
+                            set url https://api.github.com/repos/\$dir[1]/tarball/\$repo[2]
                         end
 
                         echo Fetching (set_color --underline)\$url(set_color normal)
 
                         set http (command curl -q --silent --netrc-optional -L -o \$resp -w %{http_code} \$url)
 
-                        if test \"\$http\" = 200 && command tar -xzC \$temp -f \$resp 2>/dev/null
-                            command cp -Rf \$temp/*/* \$argv[2]
+                        if test \"\$http\" = 200 && command tar --strip-components=1 -xzC \$temp -f \$resp 2>/dev/null
+                            command cp -Rf \$temp/\$dir[2]/. \$argv[2] 2>/dev/null
                         else
                             switch \$http
                                 case 404

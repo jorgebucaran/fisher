@@ -37,6 +37,12 @@ You can also snag a specific version of a plugin by adding an `@` symbol after t
 fisher install IlanCosman/tide@v6
 ```
 
+To install a plugin from a subdirectory of a repository, add `//` and the path. A version tag goes last.
+
+```console
+fisher install owner/monorepo//fish@v2
+```
+
 And hey, you can install plugins from a local directory too!
 
 ```console
