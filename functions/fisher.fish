@@ -46,7 +46,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             for array in file_plugins new_plugins
                 set --local plugins
 
-                for plugin in (string replace -- \~ ~ $$array)
+                for plugin in (string replace --regex -- '^~' ~ $$array)
                     set plugin (string match --quiet --regex -- '^[/.]' $plugin || test -e "$plugin" && builtin realpath --no-symlinks $plugin || string lower -- $plugin)
                     contains -- $plugin $plugins || set --append plugins $plugin
                 end
@@ -127,7 +127,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     end
 
                     set files \$argv[2]/* && string match --quiet --regex -- .+\.fish\\\$ \$files
-                " (string replace -- \~ ~ $plugin) $source &
+                " (string replace --regex -- '^~' ~ $plugin) $source &
 
                 set --append pid_list (jobs --last --pid)
             end
@@ -152,11 +152,11 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         for name in (string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1' $$plugin_files_var)
                             emit {$name}_uninstall
                         end
-                        printf "%s\n" Removing\ (set_color red --bold)$plugin(set_color normal) "         "$$plugin_files_var | string replace -- \~ ~
+                        printf "%s\n" Removing\ (set_color red --bold)$plugin(set_color normal) "         "$$plugin_files_var
                         set --erase _fisher_plugins[$index]
                     end
 
-                    command rm -rf (string replace -- \~ ~ $$plugin_files_var)
+                    command rm -rf (string replace --regex -- '^~' ~ $$plugin_files_var)
 
                     functions --erase (string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1' $$plugin_files_var)
 
@@ -196,14 +196,14 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                 set --local plugin_files_var _fisher_(string escape --style=var -- $plugin)_files
 
-                set --query files[1] && set --universal $plugin_files_var (string replace -- $source $fisher_path $files | string replace -- ~ \~)
+                set --query files[1] && set --universal $plugin_files_var (string replace -- $source $fisher_path $files | string replace --regex -- "^$HOME" \~)
 
                 contains -- $plugin $_fisher_plugins || set --universal --append _fisher_plugins $plugin
                 contains -- $plugin $install_plugins && set --local event install || set --local event update
 
-                printf "%s\n" Installing\ (set_color --bold)$plugin(set_color normal) "           "$$plugin_files_var | string replace -- \~ ~
+                printf "%s\n" Installing\ (set_color --bold)$plugin(set_color normal) "           "$$plugin_files_var
 
-                for file in (string match --regex -- '.+/[^/]+\.fish$' $$plugin_files_var | string replace -- \~ ~)
+                for file in (string match --regex -- '.+/[^/]+\.fish$' $files | string replace -- $source $fisher_path)
                     source $file
                     if set --local name (string replace --regex -- '.+conf\.d/([^/]+)\.fish$' '$1' $file)
                         emit {$name}_$event
