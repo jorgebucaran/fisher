@@ -107,7 +107,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         echo Fetching (set_color --underline)\$url(set_color normal)
 
-                        set http (command curl -q --silent -L -o \$resp -w %{http_code} \$url)
+                        set http (command curl -q --silent --netrc-optional -L -o \$resp -w %{http_code} \$url)
 
                         if test \"\$http\" = 200 && command tar -xzC \$temp -f \$resp 2>/dev/null
                             command cp -Rf \$temp/*/* \$argv[2]
@@ -115,7 +115,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             switch \$http
                                 case 404
                                     echo fisher: Plugin not found: \\\"\$argv[1]\\\" >&2
-                                case 403 429
+                                case 401 403 429
                                     echo fisher: Access denied or rate limit exceeded: \\\"\$argv[1]\\\" >&2
                                 case 000 5\*
                                     echo fisher: Host unavailable: \\\"\$argv[1]\\\" >&2

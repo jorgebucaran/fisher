@@ -43,6 +43,14 @@ And hey, you can install plugins from a local directory too!
 fisher install ~/path/to/plugin
 ```
 
+To install from a private repository, add the host and a [personal access token](https://github.com/settings/tokens) to `~/.netrc`. curl reads this file for the host it's downloading from. For GitHub, that looks like this:
+
+```netrc
+machine api.github.com
+login x
+password github_pat_11AAAN5JA0H1saaj8H7Q2k...
+```
+
 > Heads up! Fisher expands plugins into your Fish configuration directory by default, overwriting existing files. If that's not your jam, set `$fisher_path` to your preferred location and put it in your function path ([#640](https://github.com/jorgebucaran/fisher/issues/640)).
 
 ### Listing plugins
