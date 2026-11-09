@@ -47,7 +47,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             for array in file_plugins new_plugins
                 set --local plugins
 
-                for plugin in (string replace --regex -- '^~' ~ $$array)
+                for plugin in (string replace --regex -- '^~' ~ $$array | string replace --regex --ignore-case -- '^https://' '')
                     set plugin (string match --quiet --regex -- '^[/.]' $plugin || test -e "$plugin" && builtin realpath --no-symlinks $plugin || string lower -- $plugin)
                     contains -- $plugin $plugins || set --append plugins $plugin
                 end
