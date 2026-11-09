@@ -92,15 +92,15 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 command mkdir -p $source/{completions,conf.d,themes,functions}
 
                 $fish_path --command "
-                    if test -e $plugin
-                        command cp -Rf $plugin/* $source
-                    else if string match --quiet -- /\* $plugin
-                        echo fisher: Plugin not found: \\\"$plugin\\\" >&2
-                        command rm -rf $source
+                    if test -e \$argv[1]
+                        command cp -Rf \$argv[1]/* \$argv[2]
+                    else if string match --quiet -- /\* \$argv[1]
+                        echo fisher: Plugin not found: \\\"\$argv[1]\\\" >&2
+                        command rm -rf \$argv[2]
                     else
                         set resp (command mktemp)
                         set temp (command mktemp -d)
-                        set repo (string split -- \@ $plugin) || set repo[2] HEAD
+                        set repo (string split -- \@ \$argv[1]) || set repo[2] HEAD
 
                         if set path (string replace --regex -- '^(https://)?gitlab.com/' '' \$repo[1])
                             set name (string split -- / \$path)[-1]
@@ -114,20 +114,20 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set http (command curl -q --silent -L -o \$resp -w %{http_code} \$url)
 
                         if test \"\$http\" = 200 && command tar -xzC \$temp -f \$resp 2>/dev/null
-                            command cp -Rf \$temp/*/* $source
+                            command cp -Rf \$temp/*/* \$argv[2]
                         else if test \"\$http\" = 403
                             echo fisher: GitHub API rate limit exceeded \(HTTP 403\) >&2
-                            command rm -rf $source
+                            command rm -rf \$argv[2]
                         else
-                            echo fisher: Invalid plugin name or host unavailable: \\\"$plugin\\\" >&2
-                            command rm -rf $source
+                            echo fisher: Invalid plugin name or host unavailable: \\\"\$argv[1]\\\" >&2
+                            command rm -rf \$argv[2]
                         end
 
                         command rm -rf \$temp
                     end
 
-                    set files $source/* && string match --quiet --regex -- .+\.fish\\\$ \$files
-                " &
+                    set files \$argv[2]/* && string match --quiet --regex -- .+\.fish\\\$ \$files
+                " (string replace -- \~ ~ $plugin) $source &
 
                 set --append pid_list (jobs --last --pid)
             end
