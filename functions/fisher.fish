@@ -144,10 +144,10 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 end
             end
 
-            for plugin in $update_plugins $remove_plugins
-                if set --local index (contains --index -- "$plugin" $_fisher_plugins)
-                    set --local plugin_files_var _fisher_(string escape --style=var -- $plugin)_files
+            for plugin in $remove_plugins $update_plugins $install_plugins
+                set --local plugin_files_var _fisher_(string escape --style=var -- $plugin)_files
 
+                if set --local index (contains --index -- "$plugin" $_fisher_plugins)
                     if contains -- "$plugin" $remove_plugins
                         for name in (string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1' $$plugin_files_var)
                             emit {$name}_uninstall $plugin
@@ -166,13 +166,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                     set --erase $plugin_files_var
                 end
-            end
 
-            if set --query update_plugins[1] || set --query install_plugins[1]
-                command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
-            end
+                contains -- "$plugin" $remove_plugins && continue
 
-            for plugin in $update_plugins $install_plugins
                 set --local source $source_plugins[(contains --index -- "$plugin" $fetch_plugins)]
                 set --local files $source/{functions,themes,conf.d,completions}/*
 
@@ -190,11 +186,11 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     end
                 end
 
+                command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
+
                 for file in (string replace -- $source/ "" $files)
                     command cp -RLf $source/$file $fisher_path/$file
                 end
-
-                set --local plugin_files_var _fisher_(string escape --style=var -- $plugin)_files
 
                 set --query files[1] && set --universal $plugin_files_var (string replace -- $source $fisher_path $files | string replace --regex -- "^$HOME" \~)
 
