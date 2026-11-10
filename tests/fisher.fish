@@ -16,8 +16,14 @@ set --local BASENAME --regex -- '[^/]+$'
 
 @test "pyon pyon" (fish --command ponyo | string join " ") = "pyon pyon ponyo"
 
-@test "fisher update" (
+@test "fisher update unchanged" (
     fisher update tests/ponyo >/dev/null
+) "$ponyo" = "pyon pyon"
+
+@test "fisher update changed" (
+    command touch tests/ponyo/functions/pyon.fish
+    fisher update tests/ponyo >/dev/null
+    command rm tests/ponyo/functions/pyon.fish
 ) "$ponyo" = "pyon pyon pyon"
 
 @test fish_plugins (

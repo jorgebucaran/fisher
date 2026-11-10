@@ -31,19 +31,19 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local update_plugins
             set --local remove_plugins
             set --local fetch_plugins
-            set --local new_plugins $argv[2..-1]
             set --local old_plugins $_fisher_plugins
+            set --local new_plugins $argv[2..-1]
             set --local file_plugins (test -e $fish_plugins && string match --regex -- '^[^\s]+$' <$fish_plugins)
+            set --local name_regex '^[~/].*|^[^@]+'
 
-            if ! set --query argv[2]
-                if test "$cmd" != update
-                    echo "fisher: Not enough arguments for command: \"$cmd\"" >&2 && return 1
-                else if ! set --query file_plugins[1]
-                    echo "fisher: \"$fish_plugins\" file not found: \"$cmd\"" >&2 && return 1
-                end
+            if set --query argv[2]
+                test "$cmd" = install && ! set --query old_plugins[1] && set --append new_plugins $file_plugins
+            else if test "$cmd" != update
+                echo "fisher: Not enough arguments for command: \"$cmd\"" >&2 && return 1
+            else if ! set --query file_plugins[1]
+                echo "fisher: \"$fish_plugins\" file not found: \"$cmd\"" >&2 && return 1
+            else
                 set new_plugins $file_plugins
-            else if test "$cmd" = install && ! set --query old_plugins[1]
-                set --append new_plugins $file_plugins
             end
 
             for array in file_plugins new_plugins
@@ -51,43 +51,54 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                 for plugin in (string replace --regex -- '^~' ~ $$array | string replace --regex --ignore-case -- '^https://' '')
                     set plugin (string match --quiet --regex -- '^[/.]' $plugin || test -e "$plugin" && builtin realpath --no-symlinks $plugin || string lower -- $plugin)
-                    contains -- $plugin $plugins || set --append plugins $plugin
+                    set --local name (string match --regex -- $name_regex $plugin)
+                    set --local index (contains --index -- $name (string match --regex -- $name_regex $plugins)) && set --erase plugins[$index]
+                    set --append plugins $plugin
                 end
 
                 set $array (string replace --regex -- "^$HOME" \~ $plugins)
             end
 
-            if set --query argv[2]
+            set --local old_names (string match --regex -- $name_regex $old_plugins)
+            set --local new_names (string match --regex -- $name_regex $new_plugins)
+
+            if ! set --query argv[2]
+                set fetch_plugins $new_plugins
+
+                for name in $old_names
+                    contains -- $name $new_names || set --append remove_plugins $name
+                end
+            else if test "$cmd" = install
                 for plugin in $new_plugins
-                    if contains -- "$plugin" $old_plugins
-                        test "$cmd" = remove &&
-                            set --append remove_plugins $plugin ||
-                            set --append fetch_plugins $plugin
-                    else if test "$cmd" = install
-                        set --append fetch_plugins $plugin
-                    else
-                        echo "fisher: Plugin not installed: \"$plugin\"" >&2 && return 1
+                    set --local files_var _fisher_(string escape --style=var -- $plugin)_files
+                    contains -- $plugin $old_plugins || set --append fetch_plugins $plugin
+
+                    for file in (string replace --regex -- '^~' ~ $$files_var)
+                        test -e $file || contains -- $plugin $fetch_plugins || set --append fetch_plugins $plugin
                     end
                 end
             else
-                set --append fetch_plugins $new_plugins
+                for plugin in $new_plugins
+                    set --local index (contains --index -- $plugin $old_names) && set plugin $old_plugins[$index]
 
-                for plugin in $old_plugins
-                    contains -- "$plugin" $new_plugins || set --append remove_plugins $plugin
+                    if ! contains -- $plugin $old_plugins
+                        echo "fisher: Plugin not installed: \"$plugin\"" >&2 && return 1
+                    end
+
+                    test "$cmd" = remove && set --append remove_plugins $plugin || set --append fetch_plugins $plugin
                 end
             end
 
             set --local pid_list
-            set --local source_plugins
             set --local fish_path (status fish-path)
+            set --local temp (command mktemp -d)
 
             echo (set_color --bold)fisher $cmd version $fisher_version(set_color normal)
 
             for plugin in $fetch_plugins
-                set --local source (command mktemp -d)
-                set --append source_plugins $source
+                set --local source $temp/(string escape --style=var -- $plugin)
 
-                command mkdir -p $source/{completions,conf.d,themes,functions}
+                command mkdir $source $source.tmp
 
                 $fish_path --command "
                     if test -e \$argv[1]
@@ -96,8 +107,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         echo fisher: Plugin not found: \\\"\$argv[1]\\\" >&2
                         command rm -rf \$argv[2]
                     else
-                        set resp (command mktemp)
-                        set temp (command mktemp -d)
                         set repo (string split -- \@ \$argv[1]) || set repo[2] HEAD
                         set dir (string split --max 1 -- // \$repo[1]) || set dir[2] .
 
@@ -112,10 +121,10 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         echo Fetching (set_color --underline)\$url(set_color normal)
 
-                        set http (command curl -q --silent --netrc-optional -L -o \$resp -w %{http_code} \$url)
+                        set http (command curl -q --silent --netrc-optional -L -o \$argv[2].tgz -w %{http_code} \$url)
 
-                        if test \"\$http\" = 200 && command tar --strip-components=1 -xzC \$temp -f \$resp 2>/dev/null
-                            command cp -Rf \$temp/\$dir[2]/. \$argv[2] 2>/dev/null
+                        if test \"\$http\" = 200 && command tar --strip-components=1 -xzC \$argv[2].tmp -f \$argv[2].tgz 2>/dev/null
+                            command cp -Rf \$argv[2].tmp/\$dir[2]/. \$argv[2] 2>/dev/null
                         else
                             switch \$http
                                 case 404
@@ -130,8 +139,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                             command rm -rf \$argv[2]
                         end
-
-                        command rm -rf \$temp
                     end
                 " (string replace --regex -- '^~' ~ $plugin) $source &
 
@@ -141,48 +148,54 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             wait $pid_list 2>/dev/null
 
             for plugin in $remove_plugins $fetch_plugins
-                set --local plugin_files_var _fisher_(string escape --style=var -- $plugin)_files
-                set --local old_files (string replace --regex -- '^~' ~ $$plugin_files_var)
-                set --local source $source_plugins[(contains --index -- "$plugin" $fetch_plugins)]
+                set --local name (string match --regex -- $name_regex $plugin)
+                set --local old_plugin $old_plugins[(contains --index -- $name $old_names)]
+                set --local old_files_var _fisher_(string escape --style=var -- "$old_plugin")_files
+                set --local old_files (string replace --regex -- '^~' ~ $$old_files_var)
+                set --local source $temp/(string escape --style=var -- $plugin)
                 set --local files $source/{functions,themes,conf.d,completions}/*
 
-                contains -- $plugin $old_plugins && set --local event update || set --local event install
+                set --query old_plugin[1] && set --local event update || set --local event install
 
-                if contains -- "$plugin" $remove_plugins
-                    for name in (string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1' $$plugin_files_var)
-                        emit {$name}_uninstall $plugin
+                if contains -- $plugin $remove_plugins
+                    for conf in (string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1' $old_files)
+                        emit {$conf}_uninstall $old_plugin
                     end
-                    printf "%s\n" Removing\ (set_color red --bold)$plugin(set_color normal) "         "$$plugin_files_var
-                    set --erase _fisher_plugins[(contains --index -- "$plugin" $_fisher_plugins)]
-                else if ! test -e $source
-                    continue
+                    printf "%s\n" Removing\ (set_color red --bold)$old_plugin(set_color normal) "         "$$old_files_var
+                    set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
                 else if ! set --query files[1]
-                    echo "fisher: Not a plugin: \"$plugin\"" >&2
+                    test -e $source && echo "fisher: Not a plugin: \"$plugin\"" >&2
                     continue
                 else
+                    set --local all_files_vars _fisher_(string escape --style=var -- $_fisher_plugins)_files
+                    set --local all_files (string replace --regex -- '^~' ~ $$all_files_vars)
+                    set --local changed_files
                     set --local conflict_files
 
-                    for file in (string replace -- $source/ $fisher_path/ $files)
-                        test -e $file && ! contains -- $file $old_files && set --append conflict_files $file
+                    for file in (string replace -- $source $fisher_path $files)
+                        command cmp -s (string replace -- $fisher_path $source $file) $file || set --append changed_files $file
+                        test -e $file && ! contains -- $file $old_files && contains -- $file $all_files $changed_files && set --append conflict_files $file
                     end
 
                     if set --query conflict_files[1]
                         echo -s "fisher: Cannot $event \"$plugin\": please remove or move conflicting files first:" \n"        "$conflict_files >&2
                         continue
+                    else if test "$plugin" = "$old_plugin" && ! set --query changed_files[1] && test (count $files) = (count $old_files)
+                        set --erase fetch_plugins[(contains --index -- $plugin $fetch_plugins)]
+                        continue
                     end
                 end
 
                 command rm -rf $old_files
+                functions --erase (string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1' $old_files)
 
-                functions --erase (string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1' $$plugin_files_var)
-
-                for name in (string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1' $$plugin_files_var)
-                    complete --erase --command $name
+                for completion in (string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1' $old_files)
+                    complete --erase --command $completion
                 end
 
-                set --erase $plugin_files_var
+                set --erase $old_files_var
 
-                contains -- "$plugin" $remove_plugins && continue
+                contains -- $plugin $remove_plugins && continue
 
                 command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
 
@@ -190,40 +203,42 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     command cp -RLf $source/$file $fisher_path/$file
                 end
 
-                set --query files[1] && set --universal $plugin_files_var (string replace -- $source $fisher_path $files | string replace --regex -- "^$HOME" \~)
+                set --local new_files (string replace -- $source $fisher_path $files | string replace --regex -- "^$HOME" \~)
 
-                contains -- $plugin $_fisher_plugins || set --universal --append _fisher_plugins $plugin
+                set --universal _fisher_(string escape --style=var -- $plugin)_files $new_files
+                set --query old_plugin[1] && set _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)] $plugin || set --universal --append _fisher_plugins $plugin
                 set --append {$event}_plugins $plugin
 
-                printf "%s\n" Installing\ (set_color --bold)$plugin(set_color normal) "           "$$plugin_files_var
+                set --local action (test $event = install && echo Installing || echo Updating)
+                printf "%s\n" $action\ (set_color --bold)$plugin(set_color normal) "           "$new_files
 
                 for file in (string match --regex -- '.+/[^/]+\.fish$' $files | string replace -- $source $fisher_path)
                     source $file
-                    if set --local name (string replace --regex -- '.+conf\.d/([^/]+)\.fish$' '$1' $file)
-                        emit {$name}_$event $plugin
+                    if set --local conf (string replace --regex -- '.+conf\.d/([^/]+)\.fish$' '$1' $file)
+                        emit {$conf}_$event $plugin
                     end
                 end
             end
 
-            command rm -rf $source_plugins
+            command rm -rf $temp
 
+            set --query argv[2] && set --append file_plugins $_fisher_plugins
             set --local commit_plugins
 
-            for plugin in $file_plugins $_fisher_plugins
-                contains -- $plugin $remove_plugins || contains -- $plugin $commit_plugins || set --append commit_plugins $plugin
+            for plugin in $file_plugins
+                contains -- $plugin $old_plugins && ! contains -- $plugin $_fisher_plugins && continue
+                contains -- $plugin $commit_plugins || set --append commit_plugins $plugin
             end
 
             test -z "$commit_plugins" && command rm -f $fish_plugins || printf "%s\n" $commit_plugins >$fish_plugins
             set --query _fisher_plugins[1] || set --erase _fisher_plugins
 
-            set --local total (count $install_plugins) (count $update_plugins) (count $remove_plugins)
+            set --local total (string match --invert -- '* 0' "Installed "(count $install_plugins) "Updated "(count $update_plugins) "Removed "(count $remove_plugins))
 
-            if test "$total" != "0 0 0"
-                echo (string join ", " (
-                    test $total[1] = 0 || echo "Installed $total[1]") (
-                    test $total[2] = 0 || echo "Updated $total[2]") (
-                    test $total[3] = 0 || echo "Removed $total[3]")
-                ) plugin/s
+            if set --query total[1]
+                echo (string join ", " $total) plugin/s
+            else if ! set --query fetch_plugins[1]
+                test "$cmd" = install && echo "Nothing to install. Did you mean \"fisher update\"?" || echo "Already up to date"
             end
 
             test (count $install_plugins $update_plugins) = (count $fetch_plugins)
