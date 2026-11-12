@@ -1,0 +1,12 @@
+#!/usr/bin/env fish
+
+argparse --ignore-unknown o= -- $argv
+set --query fixtures || set --local fixtures (status dirname)/../fixtures
+set --local resource $fixtures/(string replace https:// "" $argv[-1])
+
+if test -d $resource
+    command tar -czf $_flag_o -C $resource/.. (command basename $resource)
+    echo 200
+else
+    echo 404
+end

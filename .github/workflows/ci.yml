@@ -14,9 +14,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fish
 
-      - name: Install Tools
+      - name: Run tests
         run: |
-          source $GITHUB_WORKSPACE/functions/fisher.fish
-          fisher install $GITHUB_WORKSPACE jorgebucaran/fishtape
+          curl -sL https://raw.githubusercontent.com/jorgebucaran/fishtape/main/functions/fishtape.fish | source
           fishtape tests/*.fish
         shell: fish {0}
