@@ -143,17 +143,17 @@ command rm fish_plugins
 
 @echo "Keep your functions in a plugin"
 
-command mkdir -p dotfiles/functions
-command touch dotfiles/functions/dotfiles.fish
-fisher install ./dotfiles >/dev/null
-@test "install copies your functions from a folder" -e functions/dotfiles.fish
+command mkdir -p ~/dotfiles/fish/functions
+command touch ~/dotfiles/fish/functions/my_function.fish
+fisher install ~/dotfiles/fish >/dev/null
+@test "install copies your functions from a directory" -e functions/my_function.fish
+@test "install writes the directory to fish_plugins with ~" (command cat fish_plugins) = "~/dotfiles/fish"
 
-command touch dotfiles/functions/new.fish
-fisher update ./dotfiles >/dev/null
-@test "update copies a function you add to the folder" -e functions/new.fish
+command touch ~/dotfiles/fish/functions/new.fish
+fisher update ~/dotfiles/fish >/dev/null
+@test "update copies a function you add to the directory" -e functions/new.fish
 
 fisher list | fisher remove >/dev/null
-command rm -r dotfiles
 
 @echo "Keep Fisher in its own directory"
 
