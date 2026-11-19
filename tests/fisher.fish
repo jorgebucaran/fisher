@@ -1,4 +1,3 @@
-source (status dirname)/../functions/fisher.fish
 set --prepend PATH (status dirname)/stubs
 cd $__fish_config_dir
 
