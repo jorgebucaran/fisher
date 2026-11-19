@@ -35,6 +35,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local new_plugins $argv[2..-1]
             set --local file_plugins (test -e $fish_plugins && string match --regex -- '^[^\s]+$' <$fish_plugins)
             set --local name_regex '^[~/].*|^[^@]+'
+            set --local home_regex (string escape --style=regex -- ~)
 
             if set --query argv[2]
                 test "$cmd" = install && ! set --query old_plugins[1] && set --append new_plugins $file_plugins
@@ -56,7 +57,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     set --append plugins $plugin
                 end
 
-                set $array (string replace --regex -- "^$HOME" \~ $plugins)
+                set $array (string replace --regex -- "^$home_regex/" \~/ $plugins)
             end
 
             set --local old_names (string match --regex -- $name_regex $old_plugins)
@@ -203,7 +204,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     command cp -RLf $source/$file $fisher_path/$file
                 end
 
-                set --local new_files (string replace -- $source $fisher_path $files | string replace --regex -- "^$HOME" \~)
+                set --local new_files (string replace -- $source $fisher_path $files | string replace --regex -- "^$home_regex/" \~/)
 
                 set --universal _fisher_(string escape --style=var -- $plugin)_files $new_files
                 set --query old_plugin[1] && set _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)] $plugin || set --universal --append _fisher_plugins $plugin
