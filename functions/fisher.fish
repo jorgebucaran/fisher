@@ -7,17 +7,17 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
         case -v --version
             echo "fisher, version $fisher_version"
         case "" -h --help
-            echo "Usage: fisher install   <plugins...>  Install plugins"
-            echo "       fisher remove    <plugins...>  Remove installed plugins"
-            echo "       fisher uninstall <plugins...>  Remove installed plugins (alias)"
-            echo "       fisher update    <plugins...>  Update installed plugins"
-            echo "       fisher update                  Update all installed plugins"
-            echo "       fisher list    [<regex>]       List installed plugins matching regex"
+            echo "Usage: fisher install <plugin>...  Install plugins"
+            echo "       fisher list                 List installed plugins"
+            echo "       fisher list <regex>         List installed plugins matching a regular expression"
+            echo "       fisher update <plugin>...   Update installed plugins"
+            echo "       fisher update               Make installed plugins match fish_plugins"
+            echo "       fisher remove <plugin>...   Remove installed plugins"
             echo "Options:"
-            echo "       -v, --version  Print version"
-            echo "       -h, --help     Print this help message"
+            echo "       -v, --version               Display version"
+            echo "       -h, --help                  Display help"
             echo "Variables:"
-            echo "       \$fisher_path  Plugin installation path. Default: $__fish_config_dir" | string replace --regex -- $HOME \~
+            echo "       fisher_path                 Set the directory where Fisher installs plugins"
         case ls list
             string match --entire --regex -- "$argv[2]" $_fisher_plugins
         case install update remove uninstall
