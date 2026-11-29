@@ -30,7 +30,8 @@ installed  owner/MixedCase at 5801c66 (mixedcase)
 updated    owner/repo@v1 from 8434e1c to 778c1f8
 removed    owner/monorepo//fish at 9ee431e (monorepo)"
 
-@test "update says when your plugins already match fish_plugins" (fisher update) = "Already up to date with fish_plugins"
+@test "update says when your plugins already match fish_plugins" \
+    (fisher update) = "Already up to date with fish_plugins"
 
 printf "%s\n" owner/repo@v2 owner/another owner/MixedCase owner/repo@v1 >fish_plugins
 fisher update >/dev/null
@@ -43,7 +44,8 @@ printf "%s\n" owner/repo@v3 owner/another owner/MixedCase owner/monorepo//fish >
 @test "update fails if a line cannot be installed" (fisher update | string collect) = "\
 installed  owner/monorepo//fish at 9ee431e (monorepo)
 failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (404 Not Found)"
-@test "update leaves the plugin alone if its line cannot be installed" (fisher list '^owner/repo') = owner/repo@v1
+@test "update leaves the plugin alone if its line cannot be installed" \
+    (fisher list '^owner/repo') = owner/repo@v1
 @test "update keeps a line that cannot be installed" (string collect <fish_plugins) = "\
 owner/repo@v3
 owner/another
@@ -70,4 +72,5 @@ owner/another
 owner/MixedCase"
 
 fisher install owner/empty &>/dev/null
-@test "install exits with status 2 if a line of fish_plugins is not a plugin" $status -eq 2
+@test "install exits with status 2 if a line of fish_plugins is not a plugin" \
+    $status -eq 2

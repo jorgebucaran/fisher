@@ -31,7 +31,8 @@ fisher install owner/another >/dev/null
 command publish owner/another functions/new.fish
 fisher update owner/missing owner/another >/dev/null
 @test "update exits with status 1 if a plugin is not installed" $status -eq 1
-@test "update still updates the other plugins if a plugin is not installed" -e functions/new.fish
+@test "update still updates the other plugins if a plugin is not installed" \
+    -e functions/new.fish
 
 command publish owner/another functions/another.fish "function another; echo updated; end"
 fisher update owner/another >/dev/null

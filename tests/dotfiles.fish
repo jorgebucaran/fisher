@@ -9,7 +9,8 @@ end
 funcsave --directory ~/dotfiles/fish/functions hello >/dev/null
 @test "install copies your functions from a directory" \
     (fisher install ~/dotfiles/fish) = "installed  ~/dotfiles/fish (hello)"
-@test "install writes the directory to fish_plugins with ~" (string collect <fish_plugins) = "~/dotfiles/fish"
+@test "install writes the directory to fish_plugins with ~" \
+    (string collect <fish_plugins) = "~/dotfiles/fish"
 
 function bye
     echo bye

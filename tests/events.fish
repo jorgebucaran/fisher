@@ -5,10 +5,12 @@ fisher install owner/repo >/dev/null
 @test "install fires the install event" "$repo_events" = "install owner/repo"
 
 fisher install owner/repo >/dev/null
-@test "install fires no event if the plugin is already installed" (count $repo_events) -eq 1
+@test "install fires no event if the plugin is already installed" \
+    (count $repo_events) -eq 1
 
 fisher update owner/repo >/dev/null
-@test "update fires no event if the plugin is already up to date" (count $repo_events) -eq 1
+@test "update fires no event if the plugin is already up to date" \
+    (count $repo_events) -eq 1
 
 command publish owner/repo functions/new.fish
 fisher update owner/repo >/dev/null

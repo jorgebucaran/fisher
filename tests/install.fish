@@ -20,11 +20,13 @@ fisher install https://github.com/owner/another >/dev/null
 @test "list shows your installed plugins" (fisher list | string collect) = "\
 owner/repo
 owner/another"
-@test "list filters plugins with a regular expression" (fisher list '^owner/a') = owner/another
+@test "list filters plugins with a regular expression" \
+    (fisher list '^owner/a') = owner/another
 
 fisher install gitlab.com/owner/repo codeberg.org/owner/repo git.sr.ht/~owner/repo >/dev/null
 @test "install gets a plugin from GitLab" (fisher list gitlab) = gitlab.com/owner/repo
-@test "install gets a plugin from Codeberg" (fisher list codeberg) = codeberg.org/owner/repo
+@test "install gets a plugin from Codeberg" \
+    (fisher list codeberg) = codeberg.org/owner/repo
 @test "install gets a plugin from SourceHut" (fisher list sr.ht) = git.sr.ht/~owner/repo
 
 fisher install owner/monorepo//fish >/dev/null
@@ -40,7 +42,8 @@ fisher install owner/repo@v1 >/dev/null
 
 @test "install shows the old and the new commit when it replaces a version" \
     (fisher install owner/repo@v2) = "updated    owner/repo@v2 from 778c1f8 to a154c8e"
-@test "install replaces the version you have with another" (fisher list '^owner/repo') = owner/repo@v2
+@test "install replaces the version you have with another" \
+    (fisher list '^owner/repo') = owner/repo@v2
 @test "install adds the files that are new in a version" -e completions/repo.fish
 
 fisher install owner/repo@v1 >/dev/null
@@ -50,24 +53,28 @@ fisher install owner/repo >/dev/null
 @test "install without a version unpins a plugin" (fisher list '^owner/repo') = owner/repo
 
 fisher install owner/monorepo//fish@v2 >/dev/null
-@test "install pins a subdirectory to a version" (fisher list monorepo) = owner/monorepo//fish@v2
+@test "install pins a subdirectory to a version" \
+    (fisher list monorepo) = owner/monorepo//fish@v2
 
 @test "install fails if the version does not exist" \
     (fisher install owner/repo@v3) = "failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (404 Not Found)"
 
 echo owner/repo@v1 | fisher install >/dev/null
-@test "install reads plugins from standard input" (fisher list '^owner/repo') = owner/repo@v1
+@test "install reads plugins from standard input" \
+    (fisher list '^owner/repo') = owner/repo@v1
 
 fisher install </dev/null &>/dev/null
 @test "install exits with status 2 without a plugin" $status -eq 2
 
 for name in owner owner/repo@ owner/repo// \~owner/repo ""
     fisher install $name &>/dev/null
-    @test "install exits with status 2 if a plugin name is invalid: \"$name\"" $status -eq 2
+    @test "install exits with status 2 if a plugin name is invalid: \"$name\"" \
+        $status -eq 2
 end
 
 fisher install owner/repo@v2 owner &>/dev/null
-@test "install changes nothing if a plugin name is invalid" (fisher list '^owner/repo') = owner/repo@v1
+@test "install changes nothing if a plugin name is invalid" \
+    (fisher list '^owner/repo') = owner/repo@v1
 
 command mkdir -p owner/repo
 fisher install owner/repo >/dev/null
@@ -85,7 +92,8 @@ fisher install owner/MixedCase >/dev/null
 
 fisher install owner/missing owner/repo@v1 >/dev/null
 @test "install exits with status 1 if a repository does not exist" $status -eq 1
-@test "install still installs the other plugins if a repository does not exist" (fisher list '^owner/repo') = owner/repo@v1
+@test "install still installs the other plugins if a repository does not exist" \
+    (fisher list '^owner/repo') = owner/repo@v1
 
 @test "install fails if another plugin has a file with the same name" (fisher install other/repo | string collect) = "\
 failed     other/repo: 1 file would be overwritten
@@ -107,5 +115,7 @@ command cp -R $__fish_config_dir/functions ~/dotfiles
 fisher remove owner/nested >/dev/null
 command cp -R ~/dotfiles/functions $__fish_config_dir
 fisher install owner/nested >/dev/null
-@test "install adopts files that are identical to the plugin's" (fisher list nested) = owner/nested
-@test "install leaves an identical directory as it is" (command ls functions/nested) = data
+@test "install adopts files that are identical to the plugin's" \
+    (fisher list nested) = owner/nested
+@test "install leaves an identical directory as it is" \
+    (command ls functions/nested) = data
