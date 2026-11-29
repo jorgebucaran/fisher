@@ -31,7 +31,7 @@ fisher install owner/another >/dev/null
 command publish owner/another functions/new.fish
 fisher update owner/missing owner/another >/dev/null
 @test "update exits with status 1 if a plugin is not installed" $status -eq 1
-@test "update does not abort if a plugin is not installed" -e functions/new.fish
+@test "update still updates the other plugins if a plugin is not installed" -e functions/new.fish
 
 command publish owner/another functions/another.fish "function another; echo updated; end"
 fisher update owner/another >/dev/null
@@ -43,4 +43,4 @@ failed     owner/repo@v1: 1 file would be overwritten
            $__fish_config_dir/functions/another.fish (owned by owner/another)"
 
 fisher update owner &>/dev/null
-@test "update aborts if a plugin name is invalid" $status -eq 2
+@test "update exits with status 2 if a plugin name is invalid" $status -eq 2

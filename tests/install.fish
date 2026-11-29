@@ -62,11 +62,11 @@ echo owner/repo@v1 | fisher install >/dev/null
 @test "install reads plugins from standard input" (fisher list '^owner/repo') = owner/repo@v1
 
 fisher install </dev/null &>/dev/null
-@test "install aborts without a plugin" $status -eq 2
+@test "install exits with status 2 without a plugin" $status -eq 2
 
 for name in owner owner/repo@ owner/repo// \~owner/repo ""
     fisher install $name &>/dev/null
-    @test "install aborts if a plugin name is invalid: \"$name\"" $status -eq 2
+    @test "install exits with status 2 if a plugin name is invalid: \"$name\"" $status -eq 2
 end
 
 fisher install owner/repo@v2 owner &>/dev/null
@@ -88,7 +88,7 @@ fisher install owner/MixedCase >/dev/null
 
 fisher install owner/missing owner/repo@v1 >/dev/null
 @test "install exits with status 1 if a repository does not exist" $status -eq 1
-@test "install does not abort if a repository is missing" (fisher list '^owner/repo') = owner/repo@v1
+@test "install still installs the other plugins if a repository does not exist" (fisher list '^owner/repo') = owner/repo@v1
 
 @test "install fails if another plugin has a file with the same name" (fisher install other/repo | string collect) = "\
 failed     other/repo: 1 file would be overwritten

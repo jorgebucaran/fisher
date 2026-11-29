@@ -19,7 +19,7 @@ fisher install owner/repo@v1 >/dev/null
 
 fisher remove owner/missing owner/repo >/dev/null
 @test "remove exits with status 1 if a plugin is not installed" $status -eq 1
-@test "remove does not abort if a plugin is not installed" -z (fisher list)
+@test "remove still removes the other plugins if a plugin is not installed" -z (fisher list)
 
 fisher install owner/MixedCase >/dev/null
 fisher remove owner/mixedcase >/dev/null
@@ -34,7 +34,7 @@ fisher list | fisher remove >/dev/null
 @test "remove reads plugins from standard input" -z (fisher list)
 
 fisher remove </dev/null &>/dev/null
-@test "remove aborts without a plugin" $status -eq 2
+@test "remove exits with status 2 without a plugin" $status -eq 2
 
 fisher remove owner &>/dev/null
-@test "remove aborts if a plugin name is invalid" $status -eq 2
+@test "remove exits with status 2 if a plugin name is invalid" $status -eq 2

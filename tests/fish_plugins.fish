@@ -45,7 +45,7 @@ owner/monorepo//fish"
 
 fisher list | fisher remove >/dev/null
 fisher update &>/dev/null
-@test "update aborts without fish_plugins" $status -eq 2
+@test "update exits with status 2 without fish_plugins" $status -eq 2
 
 printf "%s\n" owner/repo@v1 owner/another >fish_plugins
 fisher install owner/MixedCase >/dev/null
@@ -56,11 +56,11 @@ owner/MixedCase"
 
 printf "%s\n" owner/repo@v1 owner >fish_plugins
 fisher update &>/dev/null
-@test "update aborts if a line is not a plugin" $status -eq 2
+@test "update exits with status 2 if a line is not a plugin" $status -eq 2
 @test "update changes nothing if a line is not a plugin" (fisher list | string collect) = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"
 
 fisher install owner/empty &>/dev/null
-@test "install aborts if a line of fish_plugins is not a plugin" $status -eq 2
+@test "install exits with status 2 if a line of fish_plugins is not a plugin" $status -eq 2
