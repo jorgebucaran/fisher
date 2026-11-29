@@ -32,6 +32,13 @@ removed    owner/monorepo//fish at 9ee431e (monorepo)"
 
 @test "update says when your plugins already match fish_plugins" (fisher update) = "Already up to date with fish_plugins"
 
+printf "%s\n" owner/repo@v2 owner/another owner/MixedCase owner/repo@v1 >fish_plugins
+fisher update >/dev/null
+@test "update keeps the last line when fish_plugins lists a plugin twice" (string collect <fish_plugins) = "\
+owner/repo@v1
+owner/another
+owner/MixedCase"
+
 printf "%s\n" owner/repo@v3 owner/another owner/MixedCase owner/monorepo//fish >fish_plugins
 @test "update fails if a line cannot be installed" (fisher update | string collect) = "\
 installed  owner/monorepo//fish at 9ee431e (monorepo)

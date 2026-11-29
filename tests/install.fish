@@ -49,9 +49,6 @@ fisher install owner/repo@v1 >/dev/null
 fisher install owner/repo >/dev/null
 @test "install without a version unpins a plugin" (fisher list '^owner/repo') = owner/repo
 
-fisher install owner/repo@v1 owner/repo@v2 >/dev/null
-@test "install keeps the last of two versions" (fisher list '^owner/repo') = owner/repo@v2
-
 fisher install owner/monorepo//fish@v2 >/dev/null
 @test "install pins a subdirectory to a version" (fisher list monorepo) = owner/monorepo//fish@v2
 
