@@ -2,6 +2,13 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
     set --query fisher_path || set --local fisher_path $__fish_config_dir
     set --local fish_plugins $__fish_config_dir/fish_plugins
 
+    if set --erase _fisher_upgraded_to_4_4 && set --query _fisher_plugins
+        for var in (set --names | string match -- "_fisher_https_3A_2F_2F_*_files")
+            set --universal (string replace -- https_3A_2F_2F_ "" $var) $$var && set --erase $var
+        end
+        set _fisher_plugins (string replace -- https:// "" $_fisher_plugins)
+    end
+
     if ! set --query argv[1]
         fisher --help >&2
         return 2
@@ -436,8 +443,4 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             echo "fisher: unknown command or option: \"$cmd\" (see fisher -h for usage)" >&2
             return 2
     end
-end
-
-if set --query _fisher_upgraded_to_4_4
-    set --erase _fisher_upgraded_to_4_4
 end
