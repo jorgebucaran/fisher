@@ -25,8 +25,6 @@ Install a plugin from GitHub by its `owner/repo`.
 fisher install jorgebucaran/nvm.fish
 ```
 
-If the plugin is already installed, nothing happens. To get its latest version, see [Updating plugins](#updating-plugins).
-
 To install from GitLab, Codeberg, SourceHut, or any Gitea or Forgejo server, put the host first: `gitlab.com/owner/repo`, `codeberg.org/owner/repo`, `git.sr.ht/~owner/repo`.
 
 To install a plugin from a subdirectory of a repository, add `//` and the path.
@@ -38,7 +36,7 @@ fisher install owner/monorepo//fish
 You can install a plugin from a local directory too.
 
 ```console
-fisher install ~/path/to/plugin
+fisher install ~/dotfiles/fish
 ```
 
 To install from a private repository, add the host and a [personal access token](https://github.com/settings/tokens) to `~/.netrc`. curl reads this file for the host it is downloading from. For GitHub, that looks like this:
@@ -51,22 +49,22 @@ password github_pat_11AAAN5JA0H1saaj8H7Q2k...
 
 ### Pinning a version
 
-Without a version, you get the latest commit on the default branch. To pin a plugin to a version, add `@` and a tag, branch, or [committish](https://git-scm.com/docs/gitglossary#Documentation/gitglossary.txt-aiddefcommit-ishacommit-ishalsocommittish) after its name. In a subdirectory path, the version goes last: `owner/monorepo//fish@v2`.
+Without a version, you get the latest commit on the default branch. To pin a plugin to a version, add `@` and a tag, branch or [committish](https://git-scm.com/docs/gitglossary#Documentation/gitglossary.txt-aiddefcommit-ishacommit-ishalsocommittish) after its name. In a subdirectory path, the version goes last: `owner/monorepo//fish@version`.
 
 ```console
-fisher install ilancosman/tide@v6
+fisher install IlanCosman/tide@v6
 ```
 
 You can have only one version of a plugin at a time. If you install another, it replaces the one you have.
 
 ```console
-fisher install ilancosman/tide@v5
+fisher install IlanCosman/tide@v5
 ```
 
 To unpin a plugin, install it without a version.
 
 ```console
-fisher install ilancosman/tide
+fisher install IlanCosman/tide
 ```
 
 ### Listing plugins
@@ -76,16 +74,17 @@ fisher install ilancosman/tide
 ```console
 $ fisher list
 jorgebucaran/fisher
-ilancosman/tide@v6
 jorgebucaran/nvm.fish
-~/path/to/plugin
+owner/monorepo//fish
+~/dotfiles/fish
+IlanCosman/tide
 ```
 
 You can filter the list with a regular expression.
 
 ```console
 $ fisher list tide
-ilancosman/tide@v6
+IlanCosman/tide
 ```
 
 ### Updating plugins
@@ -98,13 +97,13 @@ fisher update jorgebucaran/nvm.fish
 
 A pinned plugin stays on its version when you update it. If that version is a branch, or a tag that its author moves, you get its newest commit. To change versions, [install the one you want](#pinning-a-version).
 
-Fisher is a plugin too. To upgrade it:
+Fisher is a plugin too. To update it:
 
 ```console
 fisher update jorgebucaran/fisher
 ```
 
-Run `fisher update` with no arguments to update every plugin in your [`fish_plugins`](#the-fish_plugins-file) file.
+Run `fisher update` with no arguments to make your plugins match your [`fish_plugins`](#the-fish_plugins-file) file.
 
 ### Removing plugins
 
@@ -112,15 +111,13 @@ Run `fisher update` with no arguments to update every plugin in your [`fish_plug
 fisher remove jorgebucaran/nvm.fish
 ```
 
-`uninstall` is another name for `remove`. To remove everything, Fisher included:
-
-```console
-fisher list | fisher remove
-```
+`uninstall` is another name for `remove`. To remove everything, Fisher included, run `fisher list | fisher remove`.
 
 ## The `fish_plugins` file
 
-`fish_plugins` lists the plugins you want, one per line, and Fisher makes your machine match it. You'll find it in `$__fish_config_dir/fish_plugins`.
+`fish_plugins` lists the plugins you want, and Fisher makes your machine match it. You'll find it in `$__fish_config_dir/fish_plugins`.
+
+Each line is a plugin as you would type it after `fisher install`, with its [version](#pinning-a-version) if it has one. If you pin every plugin to a commit, `fish_plugins` works as a lock file, and Fisher installs the same code on every machine.
 
 Fisher rewrites the file whenever you install or remove a plugin. You can also edit it yourself and run `fisher update`.
 
@@ -130,38 +127,68 @@ $EDITOR $__fish_config_dir/fish_plugins
 
 ```diff
 jorgebucaran/fisher
-- ilancosman/tide@v5
-+ ilancosman/tide@v6
-jorgebucaran/nvm.fish
+- owner/monorepo//fish
+~/dotfiles/fish
+- IlanCosman/tide
++ IlanCosman/tide@v6
 + PatrickF1/fzf.fish
-- ~/path/to/plugin
 ```
 
 ```console
-fisher update
+$ fisher update
+installed  PatrickF1/fzf.fish at 6a61369 (fzf_configure_bindings)
+updated    IlanCosman/tide@v6 from 16cc418 to 748a11d
+removed    owner/monorepo//fish at e86efb7 (mono)
 ```
 
-This installs `PatrickF1/fzf.fish`, removes `~/path/to/plugin`, switches `ilancosman/tide` to `@v6`, and updates everything else.
+## Reading the output
 
-Each line is a plugin as you would type it after `fisher install`, with its [version](#pinning-a-version) if it has one. If you pin every plugin to a commit, `fish_plugins` works as a lock file, and Fisher installs the same code on every machine.
+```text
+installed  PatrickF1/fzf.fish at 6a61369 (fzf_configure_bindings)
+└─ 1 ───┘  └─ 2 ────────────┘ └─ 3 ────┘ └─ 4 ──────────────────┘
+```
+
+1. What happened: `installed`, `updated`, `removed`, `unchanged` or `failed`. Fisher prints the lines in that order, so failures come last.
+2. The plugin.
+3. The commit. Plugins from a local directory have no commit. When the commit changes, an `updated` line shows the commit the plugin came from and the one it went to. To go back, [pin](#pinning-a-version) the plugin to the commit it came from.
+4. The functions you gained or lost, if any. Private functions, whose names start with `_`, are left out. On an `unchanged` line, this part says why nothing changed, like `(already installed)`.
+
+A plugin that didn't change gets no line. A plugin you name in the command always gets a line, even if it's `unchanged`.
+
+When a plugin fails, Fisher leaves it as it was and goes on with the others. When a download fails, the `failed` line shows the URL Fisher tried:
+
+```console
+$ fisher install PatrickF1/fzf
+failed     PatrickF1/fzf: cannot download https://api.github.com/repos/PatrickF1/fzf/tarball/HEAD (404 Not Found)
+```
+
+[When files are in the way](#when-a-file-is-in-the-way), Fisher lists them under the `failed` line, one file per line.
+
+The lines go to stdout, failures included. If no plugin fails, Fisher exits with status 0. If any plugin fails, Fisher exits with status 1. Fisher checks the command and `fish_plugins` before it changes anything. If something is wrong, like an invalid plugin name, Fisher prints a message like `fisher: invalid plugin name: "PatrickF1"` to stderr and exits with status 2.
 
 ## Dotfiles
 
-If you keep your Fish configuration in your dotfiles, sync `fish_plugins`, not the plugins.
+If you keep your Fish configuration in your dotfiles, sync [`fish_plugins`](#the-fish_plugins-file), not the plugins.
 
 Plugins don't belong in version control, because Fisher can always install them again. If you copy them to another machine, Fisher has no record of installing them there and [refuses to overwrite them](#when-a-file-is-in-the-way).
+
+On a new machine, install Fisher and everything in your `fish_plugins` with one command:
+
+```console
+curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update
+```
 
 By default, Fisher installs plugins into `$__fish_config_dir`, in the same directories where your own functions go. To sync your functions but not the plugins, you have two options.
 
 ### Keep your functions in a plugin
 
-Put your own functions in a directory laid out [like any plugin](#creating-a-plugin), and install it by path. It has to be at the same path on every machine.
+Put your own functions in a directory laid out [like any plugin](#creating-a-plugin), and install it.
 
 ```console
 fisher install ~/dotfiles/fish
 ```
 
-The `functions`, `conf.d`, `completions` and `themes` directories of your Fish configuration now hold only what Fisher installed. Leave them out of your dotfiles, and sync `fish_plugins` and `config.fish`. On a new machine, the [bootstrap](#bootstrap) command installs everything.
+The `functions`, `conf.d`, `completions` and `themes` directories of your Fish configuration now hold only what Fisher installed. Leave them out of your dotfiles, and sync `fish_plugins` and `config.fish`.
 
 ### Keep Fisher in its own directory
 
@@ -180,19 +207,20 @@ end
 
 The first line sets `$fisher_path` to the directory where you want Fisher to install plugins. The rest make Fish load functions, completions and `conf.d` files from there. For theme plugins, see [Themes](#themes).
 
-Your Fish configuration now holds only your own files, and you can sync it as it is.
+Your Fish configuration now holds only your own files, and you can sync all of it.
 
 ## When a file is in the way
 
-Fisher never overwrites a file that isn't part of the plugin it is installing or updating. It stops and tells you which files are in the way.
+Fisher never overwrites a file that isn't part of the plugin it is installing or updating. It leaves that plugin as it was and tells you which files are in the way.
 
 ```console
-$ fisher install owner/prompt
-fisher: Cannot install "owner/prompt": please remove or move conflicting files first:
-        /home/jorgebucaran/.config/fish/functions/fish_prompt.fish
+$ fisher install jorgebucaran/hydro
+failed     jorgebucaran/hydro: 2 files would be overwritten
+           ~/.config/fish/functions/fish_mode_prompt.fish (owned by IlanCosman/tide@v6)
+           ~/.config/fish/functions/fish_prompt.fish (owned by IlanCosman/tide@v6)
 ```
 
-This happens when two plugins ship a file with the same name, or when you have a file of your own with that name. Remove or rename the file, or remove the other plugin, and run the command again. If the files came with your dotfiles, see [Dotfiles](#dotfiles).
+This happens when two plugins ship a file with the same name, or when you already have a different file with that name. Remove or rename the file, or remove the other plugin, and run the command again. If the files came with your dotfiles, see [Dotfiles](#dotfiles).
 
 ## Creating a plugin
 
@@ -212,19 +240,19 @@ ponyo
 
 Fisher copies every file and directory inside them, not only `.fish` files.
 
-Every plugin's files end up in the same directories, so file names must be unique. As a rule of thumb, start private functions with an underscore and your plugin's name: `_ponyo_helper`. Fish hides names with a leading underscore from `functions` and tab completion. Files in `conf.d` run each time a shell starts, so keep them fast. Versions are your git tags and branches, which users pin with `@`.
+Every plugin's files end up in the same directories, so file names must be unique. Start private functions with an underscore and your plugin's name: `_ponyo_helper`. Fish hides names with a leading underscore from `functions` and tab completion. Files in `conf.d` run each time a shell starts, so keep them fast. Versions are your git tags and branches, which users pin with `@`.
 
 To try your plugin while you author it, [install it from its directory](#installing-plugins), then update it after each change.
 
 ### Event system
 
-Fisher tells a plugin when it is installed, updated, or removed through [events](https://fishshell.com/docs/current/cmds/emit.html). The events are named after your `conf.d` file: `ponyo.fish` gets `ponyo_install`, `ponyo_update` and `ponyo_uninstall`.
+Fisher tells a plugin when it is installed, updated or removed through [events](https://fishshell.com/docs/current/cmds/emit.html). The events are named after your `conf.d` file: `ponyo.fish` gets `ponyo_install`, `ponyo_update` and `ponyo_uninstall`.
 
 - `install` fires when the plugin is installed.
 - `update` fires when the plugin's files are replaced.
 - `uninstall` fires when the plugin is removed, before its files are deleted.
 
-Each handler receives the plugin as written in `fish_plugins`, including any `@version`, as its first argument. Put your handlers in the `conf.d` directory so they are loaded when the event fires.
+Each handler's first argument is the plugin as you would type it after `fisher install`, including any `@version`. Put your handlers in the `conf.d` directory so they are loaded when the event fires.
 
 ```fish
 # Defined in ponyo/conf.d/ponyo.fish
@@ -234,12 +262,11 @@ function _ponyo_install --on-event ponyo_install --argument-names plugin
 end
 
 function _ponyo_update --on-event ponyo_update --argument-names plugin
-    # Migrate resources, print warnings, and other update logic.
+    # Migrate resources, print warnings and other update logic.
 end
 
 function _ponyo_uninstall --on-event ponyo_uninstall --argument-names plugin
-    functions --erase (functions --all | string match --entire --regex -- "^_ponyo_")
-    # Erase variables, bindings, and other uninstall logic.
+    # Erase private functions, variables, bindings and other uninstall logic.
 end
 ```
 
@@ -255,13 +282,9 @@ ln -s $fisher_path/themes $__fish_config_dir/themes
 
 ## Finding plugins
 
-Fisher has no central plugin repository. You can find plugins under the [`fish-plugin`](https://github.com/topics/fish-plugin) topic on GitHub. For a curated list, see [awsm.fish](https://github.com/jorgebucaran/awsm.fish).
+You can find plugins under the [`fish-plugin`](https://github.com/topics/fish-plugin) topic on GitHub. For a curated list, see [awsm.fish](https://github.com/jorgebucaran/awsm.fish).
 
 To help people find your plugin, [add the `fish-plugin` topic to its repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics#adding-topics-to-your-repository).
-
-## Acknowledgments
-
-[Oh My Fish](https://github.com/oh-my-fish/oh-my-fish) was the first popular Fish framework. [@jorgebucaran](https://github.com/jorgebucaran) started Fisher in 2016 as a shell configuration manager for Fish. [@jethrokuan](https://github.com/jethrokuan) supported the project in its early years, and [@PatrickF1](https://github.com/PatrickF1) gave candid feedback many times. Bootstrapping Fisher was [@IlanCosman](https://github.com/IlanCosman)'s idea. Thank you to all our contributors!
 
 ## License
 
