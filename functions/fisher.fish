@@ -215,7 +215,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         if contains -- $http_code 403 429 && string match --quiet --ignore-case -- "x-ratelimit-remaining: 0*" <$source.headers
                             echo "cannot download $url (rate limit exceeded)"
-                        else if test $http_code -ge 400
+                        else if test -n "$http_code" && test $http_code -ge 400
                             switch $http_code
                                 case 401
                                     echo "cannot download $url (401 Unauthorized)"
