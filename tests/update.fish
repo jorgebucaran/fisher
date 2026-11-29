@@ -44,3 +44,10 @@ failed     owner/repo@v1: 1 file would be overwritten
 
 fisher update owner &>/dev/null
 @test "update exits with status 2 if a plugin name is invalid" $status -eq 2
+
+command cp (status fish-path) $TMPDIR/old-fish
+$TMPDIR/old-fish --command "
+    source $(functions --details fisher)
+    command rm $TMPDIR/old-fish
+    fisher update owner/another" >/dev/null
+@test "update works after fish is upgraded in the same shell" $status -eq 0
