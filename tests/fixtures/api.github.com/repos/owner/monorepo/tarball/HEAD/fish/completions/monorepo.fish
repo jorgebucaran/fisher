@@ -1,0 +1,1 @@
+../../completions/monorepo.fish

@@ -1,12 +1,32 @@
 #!/usr/bin/env fish
 
-argparse --ignore-unknown o= -- $argv
-set --query fixtures || set --local fixtures (status dirname)/../fixtures
+argparse --ignore-unknown dump-header= output= -- $argv
+
+set --local fixtures $TMPDIR/fixtures
+test -d $fixtures || set fixtures (status dirname)/../fixtures
 set --local resource $fixtures/(string replace https:// "" $argv[-1])
 
-if test -d $resource
-    command tar -czf $_flag_o -C $resource/.. (command basename $resource)
-    echo 200
-else
+echo -n >$_flag_dump_header
+
+if ! test -d $resource
     echo 404
+    exit 22
 end
+
+set --export GIT_DIR (command mktemp -d)
+set --export GIT_WORK_TREE $resource
+set --export GIT_CONFIG_NOSYSTEM 1
+set --export GIT_DEFAULT_HASH sha1
+set --export GIT_AUTHOR_NAME fixture
+set --export GIT_AUTHOR_EMAIL fixture@example.com
+set --export GIT_AUTHOR_DATE 2025-01-01T00:00:00Z
+set --export GIT_COMMITTER_NAME fixture
+set --export GIT_COMMITTER_EMAIL fixture@example.com
+set --export GIT_COMMITTER_DATE 2025-01-01T00:00:00Z
+
+command git init --quiet
+command git add --all
+command git commit --quiet --message fixture
+command git archive --format=tar.gz --prefix=(command basename $resource)/ --output=$_flag_output HEAD
+command rm -rf $GIT_DIR
+echo 200

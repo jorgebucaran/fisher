@@ -1,0 +1,49 @@
+set --prepend PATH (status dirname)/stubs
+cd $__fish_config_dir
+
+command mkdir ~/dotfiles
+
+function hello
+    echo hello
+end
+funcsave --directory ~/dotfiles/fish/functions hello >/dev/null
+@test "install copies your functions from a directory" \
+    (fisher install ~/dotfiles/fish) = "installed  ~/dotfiles/fish (hello)"
+@test "install writes the directory to fish_plugins with ~" (string collect <fish_plugins) = "~/dotfiles/fish"
+
+function bye
+    echo bye
+end
+funcsave --directory ~/dotfiles/fish/functions bye >/dev/null
+@test "update copies a function you add to the directory" \
+    (fisher update ~/dotfiles/fish) = "updated    ~/dotfiles/fish (added bye)"
+
+cd ~/dotfiles
+command rm fish/functions/bye.fish
+@test "update reads a path relative to where you are" \
+    (fisher update ./fish) = "updated    ~/dotfiles/fish (removed bye)"
+cd $__fish_config_dir
+
+@test "install fails if a directory has no plugin files" \
+    (fisher install ~/dotfiles) = "failed     ~/dotfiles: not a plugin"
+@test "install fails if a directory does not exist" \
+    (fisher install ~/dotfiles/functions) = "failed     ~/dotfiles/functions: no such directory"
+
+command mv fish_plugins ~/dotfiles
+command ln -s ~/dotfiles/fish_plugins fish_plugins
+fisher install owner/repo >/dev/null
+@test "install follows fish_plugins if it is a link" (string collect <~/dotfiles/fish_plugins) = "\
+~/dotfiles/fish
+owner/repo"
+
+fisher list | fisher remove >/dev/null
+@test "remove keeps fish_plugins if it is a link" -L fish_plugins
+
+set --global fisher_path ~/.local/share/fisher
+fisher install owner/repo >/dev/null
+@test "install puts plugin files in \$fisher_path" -e $fisher_path/functions/repo.fish
+@test "install keeps plugin files out of your Fish configuration" ! -e functions/repo.fish
+
+set --global fisher_path ~/dotfiles/fish
+@test "install fails if the directory is \$fisher_path" \
+    (fisher install ~/dotfiles/fish) = "failed     ~/dotfiles/fish: same directory as fisher_path"

@@ -1,0 +1,16 @@
+#!/usr/bin/env fish
+
+argparse remove -- $argv || exit
+
+set --local plugin (string split --max 1 @ -- $argv[1])
+set --query plugin[2] || set plugin[2] HEAD
+set --local fixtures $TMPDIR/fixtures
+set --local file $fixtures/api.github.com/repos/$plugin[1]/tarball/$plugin[2]/$argv[2]
+
+test -d $fixtures || command cp -R (status dirname)/../fixtures $fixtures
+
+if set --query _flag_remove
+    command rm $file
+else
+    string join \n -- $argv[3..-1] >$file
+end
