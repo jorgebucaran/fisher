@@ -15,5 +15,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ${{ matrix.install }}
-      - run: source functions/fisher.fish && fisher install jorgebucaran/fishtape@next && fishtape tests/*.fish
+      - run: source functions/fisher.fish && fisher install jorgebucaran/fishtape && fishtape tests/*.fish
         shell: fish {0}
