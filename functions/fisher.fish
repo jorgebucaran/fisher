@@ -180,8 +180,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             for plugin in $fetch_plugins
                 set --local source $temp/($to_var $plugin)
 
-                command mkdir $source.tmp
-
                 fisher_path=$fisher_path $fish_path --no-config --command '
                     set source $argv[1]
 
@@ -199,6 +197,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         else
                             set url https://api.github.com/repos/$repo/tarball/$ref
                         end
+
+                        command mkdir $source.tmp
 
                         set http_code (command curl \
                             --disable \
