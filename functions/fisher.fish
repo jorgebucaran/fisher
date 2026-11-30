@@ -48,7 +48,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local name_regex "(?:$path_regex|$repo_regex(?://$subdir_regex)?)"
 
             set --local invalid_of string match --invert --regex -- "^$name_regex(?:@$ref_regex)?\$"
-            set --local repo_of string match --regex -- "^$repo_regex"
+            set --local is_path string match --quiet --regex -- "^$path_regex"
             set --local to_key string replace --regex -- "^$repo_regex" '\L$0'
             status test-feature regex-easyesc || set to_key[-1] '\\\\L$0'
             set --local name_of string match --regex -- "^$name_regex"
@@ -108,7 +108,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local plugins
 
                 for plugin in ($tilde_to_home $$plugins_var)
-                    if ! $repo_of $plugin >/dev/null
+                    if $is_path $plugin
                         string match --quiet -- "/*" $plugin || set plugin $PWD/$plugin
                         set plugin (builtin realpath --no-symlinks $plugin)
                     end
