@@ -38,7 +38,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
         case ls list
             string match --entire --regex --ignore-case -- "$argv[2]" $_fisher_plugins
         case install update remove uninstall
-            contains -- $cmd uninstall && set cmd remove
+            test $cmd = uninstall && set cmd remove
 
             set --local segment_regex '[^/@\s]+'
             set --local path_regex '(?:[/.]|~/).*'
