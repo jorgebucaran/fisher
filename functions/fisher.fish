@@ -14,6 +14,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
         return 2
     end
 
+    set --erase argv[1]
+
     switch "$cmd"
         case -v --version
             echo "fisher, version 5.0.0-next"
@@ -36,7 +38,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             echo "       fisher install ~/dotfiles/fish         Install from a local directory"
             echo "       fisher list | fisher remove            Remove every plugin, Fisher included"
         case ls list
-            string match --entire --regex --ignore-case -- "$argv[2]" $_fisher_plugins
+            string match --entire --regex --ignore-case -- "$argv[1]" $_fisher_plugins
         case install update remove uninstall
             test $cmd = uninstall && set cmd remove
 
@@ -64,18 +66,18 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
             set --local commit_of string replace --filter --regex -- '^pax_global_header.*comment=([0-9a-f]{7}).*' '$1'
 
-            if test "$cmd" != update && ! set --query argv[2]
+            if test "$cmd" != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
                     set --append argv (string trim -- $stdin | string match --invert -- "")
                 end
 
-                if ! set --query argv[2]
+                if ! set --query argv[1]
                     echo "fisher: not enough arguments for command: \"$cmd\"" >&2
                     return 2
                 end
             end
 
-            set --local given_plugins ($url_to_plugin $argv[2..-1])
+            set --local given_plugins ($url_to_plugin $argv)
             set --local fish_plugins (test -e $fish_plugins_file && string trim <$fish_plugins_file | string match --invert -- "" | $url_to_plugin)
             set --local old_plugins $_fisher_plugins
             set --local remove_plugins
@@ -96,7 +98,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 return 2
             end
 
-            if test "$cmd" = update && ! set --query argv[2] && ! test -e $fish_plugins_file
+            if test "$cmd" = update && ! set --query argv[1] && ! test -e $fish_plugins_file
                 printf "fisher: cannot update, file not found: \"%s\"\n" ($home_to_tilde $fish_plugins_file) >&2
                 return 2
             end
@@ -127,7 +129,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local old_plugins_keys ($to_key ($name_of $old_plugins))
             set --local fish_plugins_keys ($to_key ($name_of $fish_plugins))
 
-            if test "$cmd" = update && ! set --query argv[2]
+            if test "$cmd" = update && ! set --query argv[1]
                 set fetch_plugins $fish_plugins
 
                 for key in $old_plugins_keys
@@ -336,7 +338,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     set --append failed_rows "failed     $plugin: 1 file would be overwritten" $conflict_rows
                 else if test "$plugin" = "$old_plugin" && ! set --query changed_files[1] && test (count $plugin_files) = (count $old_plugin_files)
                     set --local at " at "$old_plugin_commit
-                    set --query argv[2] && set --append unchanged_rows "unchanged  $plugin$at (already up to date)"
+                    set --query argv[1] && set --append unchanged_rows "unchanged  $plugin$at (already up to date)"
                 else
                     set --query old_plugin[1] && set event update || set event install
                 end
