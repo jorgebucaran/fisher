@@ -50,13 +50,13 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local path_regex '(?:/|\.|~/)(?:.*\S)?'
             set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
 
-            set --local invalid_of string match --invert --regex -- "^$plugin_regex\$"
-            set --local is_path string match --quiet --regex -- "^$path_regex\$"
+            set --local invalid_of string match --invert --regex -- "^$plugin_regex\z"
+            set --local is_path string match --quiet --regex -- "^$path_regex\z"
             set --local is_absolute string match --quiet --regex -- '^/'
-            set --local key_of string replace --regex -- "^$plugin_regex\$" '$1\L$2\E$3'
+            set --local key_of string replace --regex -- "^$plugin_regex\z" '$1\L$2\E$3'
             status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
-            set --local ref_of string replace --regex -- "^$plugin_regex\$" '$5'
-            set --local parts_of string replace --regex -- "^$plugin_regex\$" \$1\n\$2\n\$4\n\$5
+            set --local ref_of string replace --regex -- "^$plugin_regex\z" '$5'
+            set --local parts_of string replace --regex -- "^$plugin_regex\z" \$1\n\$2\n\$4\n\$5
             set --local url_to_plugin string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
             set --local tilde_to_home string replace --regex -- '^~' ~
             set --local home_to_tilde string replace --regex -- "^"(string escape --style=regex -- ~)"/" \~/
