@@ -47,7 +47,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local subdirectory_regex "$segment_regex(?:/$segment_regex)*"
             set --local repository_regex "(?![.~])$segment_regex(?:/$segment_regex)+"
             set --local name_regex "($repository_regex)(//($subdirectory_regex))?"
-            set --local path_regex '(?:/|\.|~/).*'
+            set --local path_regex '(?:/|\.|~/)(?:.*\S)?'
             set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
 
             set --local invalid_of string match --invert --regex -- "^$plugin_regex\$"
