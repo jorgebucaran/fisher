@@ -43,19 +43,20 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             test $cmd = uninstall && set cmd remove
 
             set --local segment_regex '[^/@\s]+'
-            set --local path_regex '(?:[/.]|~/).*'
-            set --local repo_regex "(?![/~.])$segment_regex(?:/$segment_regex)+"
-            set --local subdir_regex "$segment_regex(?:/$segment_regex)*"
             set --local ref_regex '[^@\s]+'
-            set --local name_regex "(?:$path_regex|$repo_regex(?://$subdir_regex)?)"
+            set --local subdirectory_regex "$segment_regex(?:/$segment_regex)*"
+            set --local repository_regex "(?![.~])$segment_regex(?:/$segment_regex)+"
+            set --local name_regex "($repository_regex)(//($subdirectory_regex))?"
+            set --local path_regex '(?:/|\.|~/).*'
+            set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
 
-            set --local invalid_of string match --invert --regex -- "^$name_regex(?:@$ref_regex)?\$"
-            set --local is_path string match --quiet --regex -- "^$path_regex"
+            set --local invalid_of string match --invert --regex -- "^$plugin_regex\$"
+            set --local is_path string match --quiet --regex -- "^$path_regex\$"
             set --local is_absolute string match --quiet --regex -- '^/'
-            set --local to_key string replace --regex -- "^$repo_regex" '\L$0'
-            status test-feature regex-easyesc || set to_key[-1] '\\\\L$0'
-            set --local name_of string match --regex -- "^$name_regex"
-            set --local parts_of string replace --regex -- "^($repo_regex)(?://($subdir_regex))?(?:@($ref_regex))?\$" \$1\n\$2\n\$3
+            set --local key_of string replace --regex -- "^$plugin_regex\$" '$1\L$2\E$3'
+            status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
+            set --local ref_of string replace --regex -- "^$plugin_regex\$" '$5'
+            set --local parts_of string replace --regex -- "^$plugin_regex\$" \$1\n\$2\n\$4\n\$5
             set --local url_to_plugin string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
             set --local tilde_to_home string replace --regex -- '^~' ~
             set --local home_to_tilde string replace --regex -- "^"(string escape --style=regex -- ~)"/" \~/
@@ -116,7 +117,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set plugin (builtin realpath --no-symlinks $plugin)
                     end
 
-                    if set --local index (contains --index -- ($to_key ($name_of $plugin)) ($to_key ($name_of $normalized_plugins)))
+                    if set --local index (contains --index -- ($key_of $plugin) ($key_of $normalized_plugins))
                         set normalized_plugins[$index] $plugin
                     else
                         set --append normalized_plugins $plugin
@@ -126,8 +127,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set $plugins_var ($home_to_tilde $normalized_plugins)
             end
 
-            set --local old_plugins_keys ($to_key ($name_of $old_plugins))
-            set --local fish_plugins_keys ($to_key ($name_of $fish_plugins))
+            set --local old_plugins_keys ($key_of $old_plugins)
+            set --local fish_plugins_keys ($key_of $fish_plugins)
 
             if test "$cmd" = update && ! set --query argv[1]
                 set fetch_plugins $fish_plugins
@@ -154,9 +155,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 end
             else
                 for plugin in $given_plugins
-                    set --local old_plugin $old_plugins[(contains --index -- ($to_key ($name_of $plugin)) $old_plugins_keys)]
+                    set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
 
-                    if ! contains -- ($to_key $plugin) ($to_key ($name_of $old_plugin) $old_plugin)
+                    if ! set --query old_plugin[1] || ! contains -- ($ref_of $plugin) "" ($ref_of $old_plugin)
                         set --append failed_rows "failed     $plugin: not installed"
                     else if test "$cmd" = remove
                         set --append remove_plugins $old_plugin
@@ -186,10 +187,10 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 fisher_path=$fisher_path $fish_path --no-config --command '
                     set source $argv[1]
 
-                    if set --query argv[3]
-                        set repo $argv[2]
-                        set subdir $argv[3]
-                        set ref $argv[4]
+                    if test -n "$argv[3]"
+                        set repo $argv[3]
+                        set subdir $argv[4]
+                        set ref $argv[5]
                         test -n "$ref" || set ref HEAD
 
                         if set path (string replace --regex --ignore-case -- "^gitlab.com/" "" $repo)
@@ -291,7 +292,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             isatty stderr && set --query fetch_plugins[1] && echo -en "\r\033[2K" >&2
 
             for plugin in $remove_plugins $fetch_plugins
-                set --local old_plugin $old_plugins[(contains --index -- ($to_key ($name_of $plugin)) $old_plugins_keys)]
+                set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
                 set --local old_plugin_files_var _fisher_($to_var "$old_plugin")_files
                 set --local old_plugin_files ($tilde_to_home $$old_plugin_files_var)
                 set --local old_plugin_all_functions ($functions_of $old_plugin_files)
@@ -413,12 +414,12 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             command rm -rf $temp
 
             for plugin in $remove_plugins
-                set --local index (contains --index -- ($to_key ($name_of $plugin)) ($to_key ($name_of $fish_plugins)))
+                set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
                 set --query index[1] && set --erase fish_plugins[$index]
             end
 
             for plugin in $_fisher_plugins
-                set --local index (contains --index -- ($to_key ($name_of $plugin)) ($to_key ($name_of $fish_plugins)))
+                set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
 
                 if ! set --query index[1]
                     set --append fish_plugins $plugin
