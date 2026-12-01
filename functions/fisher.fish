@@ -107,7 +107,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --prepend given_plugins $fish_plugins
             end
 
-            for plugins_var in fish_plugins given_plugins
+            for plugins_var in given_plugins fish_plugins
                 set --local normalized_plugins
 
                 for plugin in ($tilde_to_home $$plugins_var)
