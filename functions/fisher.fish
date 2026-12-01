@@ -95,8 +95,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 return 2
             end
 
-            if test "$cmd" = update && ! set --query argv[2] && ! set --query file_plugins[1]
-                printf "fisher: cannot update, no plugins in fish_plugins: \"%s\"\n" ($home_to_tilde $fish_plugins) >&2
+            if test "$cmd" = update && ! set --query argv[2] && ! test -e $fish_plugins
+                printf "fisher: cannot update, file not found: \"%s\"\n" ($home_to_tilde $fish_plugins) >&2
                 return 2
             end
 

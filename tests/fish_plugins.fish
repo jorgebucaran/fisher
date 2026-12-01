@@ -52,7 +52,13 @@ owner/another
 owner/MixedCase
 owner/monorepo//fish"
 
-fisher list | fisher remove >/dev/null
+printf "" >fish_plugins
+@test "update removes every plugin if fish_plugins is empty" (fisher update | string collect) = "\
+removed    owner/repo@v1 at 778c1f8 (repo)
+removed    owner/another at d3c89ab (another)
+removed    owner/MixedCase at 5801c66 (mixedcase)
+removed    owner/monorepo//fish at 9ee431e (monorepo)"
+
 fisher update &>/dev/null
 @test "update exits with status 2 without fish_plugins" $status -eq 2
 
