@@ -43,7 +43,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             test $cmd = uninstall && set cmd remove
 
             set --local segment_regex '[^/@\s]+'
-            set --local ref_regex '[^@\s]+'
+            set --local ref_regex '\S+'
             set --local subdirectory_regex "$segment_regex(?:/$segment_regex)*"
             set --local repository_regex "(?![.~])$segment_regex(?:/$segment_regex)+"
             set --local name_regex "($repository_regex)(//($subdirectory_regex))?"
