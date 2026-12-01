@@ -63,6 +63,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local to_var string escape --style=var --
 
             set --local functions_of string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1'
+            set --local public_of string match --invert -- "_*"
             set --local snippets_of string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
             set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
             set --local commit_of string replace --filter --regex -- '^pax_global_header.*comment=([0-9a-f]{7}).*' '$1'
@@ -296,7 +297,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local old_plugin_files_var _fisher_($to_var "$old_plugin")_files
                 set --local old_plugin_files ($tilde_to_home $$old_plugin_files_var)
                 set --local old_plugin_all_functions ($functions_of $old_plugin_files)
-                set --local old_plugin_functions (string match --invert -- "_*" $old_plugin_all_functions)
+                set --local old_plugin_functions ($public_of $old_plugin_all_functions)
                 set --local old_plugin_commit_var _fisher_($to_var "$old_plugin")_commit
                 set --local old_plugin_commit $$old_plugin_commit_var
                 set --local source $temp/($to_var $plugin)
@@ -366,7 +367,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             test -e $fisher_path/$file || command cp -RLf $source/$file $fisher_path/$file
                         end
 
-                        set --local plugin_functions ($functions_of $plugin_files | string match --invert -- "_*")
+                        set --local plugin_functions ($functions_of $plugin_files | $public_of)
                         set --local plugin_commit (test -e $source.tgz && command gzip -dc $source.tgz 2>/dev/null | command head -c 1024 | $commit_of)
 
                         set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
