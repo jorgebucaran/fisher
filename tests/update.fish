@@ -49,6 +49,6 @@ fisher update owner &>/dev/null
 command cp (status fish-path) $TMPDIR/old-fish
 $TMPDIR/old-fish --command "
     source $(functions --details fisher)
-    command rm $TMPDIR/old-fish
+    command rm -f $TMPDIR/old-fish
     fisher update owner/another" >/dev/null
 @test "update works after fish is upgraded in the same shell" $status -eq 0
