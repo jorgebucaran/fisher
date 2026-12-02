@@ -66,7 +66,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local public_of string match --invert -- "_*"
             set --local snippets_of string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
             set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
-            set --local commit_of string replace --filter --regex -- '^pax_global_header.*comment=([0-9a-f]{7}).*' '$1'
 
             if test "$cmd" != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
@@ -275,6 +274,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             echo no such directory
                         else
                             command ln -s $source.tmp/$subdir $source
+                            command gzip -dc $source.tgz |
+                                command head -c 1024 |
+                                string replace --filter --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" >$source.commit
                         end
                     else if command test $argv[2] -ef $fisher_path
                         echo same directory as fisher_path
@@ -303,6 +305,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local source $temp/($to_var $plugin)
                 set --local source_files $source/{functions,themes,conf.d,completions}/*
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
+                set --local plugin_functions ($functions_of $plugin_files | $public_of)
+                set --local plugin_commit (test -e $source.commit && string collect <$source.commit)
                 set --local changed_files
                 set --local conflict_rows
                 set --local action
@@ -369,9 +373,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         for file in (string replace -- $source/ "" $source_files)
                             test -e $fisher_path/$file || command cp -RLf $source/$file $fisher_path/$file
                         end
-
-                        set --local plugin_functions ($functions_of $plugin_files | $public_of)
-                        set --local plugin_commit (test -e $source.tgz && command gzip -dc $source.tgz 2>/dev/null | command head -c 1024 | $commit_of)
 
                         set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
                         set --query plugin_commit[1] && set --universal _fisher_($to_var $plugin)_commit $plugin_commit
