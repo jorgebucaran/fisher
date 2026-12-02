@@ -133,8 +133,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             if test "$cmd" = update && ! set --query argv[1]
                 set fetch_plugins $fish_plugins
 
-                for key in $old_plugins_keys
-                    contains -- $key $fish_plugins_keys || set --append remove_plugins $key
+                for plugin in $old_plugins
+                    contains -- ($key_of $plugin) $fish_plugins_keys || set --append remove_plugins $plugin
                 end
             else if test "$cmd" = install
                 for plugin in $given_plugins
