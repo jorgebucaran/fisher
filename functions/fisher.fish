@@ -407,7 +407,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             end
                         end
 
-                        for file in (string match --regex -- '.+/[^/]+\.fish$' $plugin_files)
+                        for file in (string match -- '*.fish' $plugin_files)
                             source $file
                             if set --local snippet ($snippets_of $file)
                                 emit {$snippet}_$action $plugin
