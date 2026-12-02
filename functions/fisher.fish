@@ -206,7 +206,6 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         command curl \
                             --disable \
-                            --fail \
                             --location \
                             --netrc-optional \
                             --silent \

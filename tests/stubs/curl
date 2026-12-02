@@ -10,7 +10,7 @@ echo -n >$_flag_dump_header
 
 if ! test -d $resource
     echo 404
-    exit 22
+    exit 0
 end
 
 set --export GIT_DIR (command mktemp -d)
