@@ -299,8 +299,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
                 set --local old_plugin_files_var _fisher_($to_var "$old_plugin")_files
                 set --local old_plugin_files ($tilde_to_home $$old_plugin_files_var)
-                set --local old_plugin_all_functions ($functions_of $old_plugin_files)
-                set --local old_plugin_functions ($public_of $old_plugin_all_functions)
+                set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
                 set --local old_plugin_commit_var _fisher_($to_var "$old_plugin")_commit
                 set --local old_plugin_commit $$old_plugin_commit_var
                 set --local source $temp/($to_var $plugin)
@@ -360,7 +359,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     end
 
                     command rm -rf $old_plugin_files
-                    functions --erase $old_plugin_all_functions
+                    functions --erase ($functions_of $old_plugin_files)
 
                     for completion in ($completions_of $old_plugin_files)
                         complete --erase --command $completion
