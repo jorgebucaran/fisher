@@ -193,7 +193,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set ref $argv[5]
                         test -n "$ref" || set ref HEAD
 
-                        if set path (string replace --regex --ignore-case -- "^gitlab.com/" "" $repo)
+                        if set path (string replace --regex --ignore-case -- "^gitlab\.com/" "" $repo)
                             set name (string split -- / $path)[-1]
                             set url https://gitlab.com/$path/-/archive/$ref/$name-$ref.tar.gz
                         else if string match --quiet -- \*/\*/\* $repo
