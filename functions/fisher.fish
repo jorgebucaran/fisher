@@ -313,16 +313,15 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     end
 
                     if test -e $file && ! contains -- $file $old_plugin_files
-                        set --local tilde_file ($home_to_tilde $file)
                         set --local note
 
                         for other_plugin in $_fisher_plugins
-                            set --local other_plugin_files_var _fisher_($to_var $other_plugin)_files
-                            contains -- $tilde_file $$other_plugin_files_var && set note " (owned by $other_plugin)"
+                            set --local files_var _fisher_($to_var $other_plugin)_files
+                            contains -- $file ($tilde_to_home $$files_var) && set note " (owned by $other_plugin)"
                         end
 
                         if set --query note[1] || contains -- $file $changed_files
-                            set --append conflict_rows "           $tilde_file$note"
+                            set --append conflict_rows "           "($home_to_tilde $file)"$note"
                         end
                     end
                 end
