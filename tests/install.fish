@@ -57,7 +57,7 @@ fisher install owner/monorepo//fish@v2 >/dev/null
     (fisher list monorepo) = owner/monorepo//fish@v2
 
 @test "install fails if the version does not exist" \
-    (fisher install owner/repo@v3) = "failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (404 Not Found)"
+    (fisher install owner/repo@v3) = "failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (HTTP 404)"
 
 echo owner/repo@v1 | fisher install >/dev/null
 @test "install reads plugins from standard input" \
@@ -85,7 +85,7 @@ fisher install owner/MixedCase >/dev/null
 @test "install keeps the case you type" (fisher list mixed) = owner/MixedCase
 
 @test "install fails if the repository does not exist" \
-    (fisher install owner/missing) = "failed     owner/missing: cannot download https://api.github.com/repos/owner/missing/tarball/HEAD (404 Not Found)"
+    (fisher install owner/missing) = "failed     owner/missing: cannot download https://api.github.com/repos/owner/missing/tarball/HEAD (HTTP 404)"
 
 @test "install fails if the repository has no plugin files" \
     (fisher install owner/empty) = "failed     owner/empty: not a plugin"

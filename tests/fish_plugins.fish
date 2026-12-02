@@ -43,7 +43,7 @@ owner/MixedCase"
 printf "%s\n" owner/repo@v3 owner/another owner/MixedCase owner/monorepo//fish >fish_plugins
 @test "update fails if a line cannot be installed" (fisher update | string collect) = "\
 installed  owner/monorepo//fish at 9ee431e (monorepo)
-failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (404 Not Found)"
+failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (HTTP 404)"
 @test "update leaves the plugin alone if its line cannot be installed" \
     (fisher list '^owner/repo') = owner/repo@v1
 @test "update keeps a line that cannot be installed" (string collect <fish_plugins) = "\

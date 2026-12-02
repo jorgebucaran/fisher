@@ -204,7 +204,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                         command mkdir $source.tmp
 
-                        set http_code (command curl \
+                        command curl \
                             --disable \
                             --fail \
                             --location \
@@ -212,58 +212,17 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             --silent \
                             --dump-header $source.headers \
                             --output $source.tgz \
-                            --write-out "%{http_code}" $url)
-                        set curl_status $status
+                            --write-out "%{http_code}\n%{errormsg}" $url 2>/dev/null |
+                            read --line http_code curl_error
+                        set curl_status $pipestatus[1]
 
                         if contains -- $http_code 403 429 &&
                                 string match --quiet --ignore-case -- "x-ratelimit-remaining: 0*" <$source.headers
                             echo "cannot download $url (rate limit exceeded)"
                         else if test -n "$http_code" && test $http_code -ge 400
-                            switch $http_code
-                                case 401
-                                    echo "cannot download $url (401 Unauthorized)"
-                                case 403
-                                    echo "cannot download $url (403 Forbidden)"
-                                case 404
-                                    echo "cannot download $url (404 Not Found)"
-                                case 429
-                                    echo "cannot download $url (429 Too Many Requests)"
-                                case 451
-                                    echo "cannot download $url (451 Unavailable For Legal Reasons)"
-                                case 500
-                                    echo "cannot download $url (500 Internal Server Error)"
-                                case 502
-                                    echo "cannot download $url (502 Bad Gateway)"
-                                case 503
-                                    echo "cannot download $url (503 Service Unavailable)"
-                                case 504
-                                    echo "cannot download $url (504 Gateway Timeout)"
-                                case \*
-                                    echo "cannot download $url ($http_code)"
-                            end
+                            echo "cannot download $url (HTTP $http_code)"
                         else if test $curl_status -ne 0
-                            switch $curl_status
-                                case 5
-                                    echo "cannot download $url (cannot resolve proxy)"
-                                case 6
-                                    echo "cannot download $url (cannot resolve host)"
-                                case 7
-                                    echo "cannot download $url (cannot connect)"
-                                case 18
-                                    echo "cannot download $url (download incomplete)"
-                                case 23
-                                    echo "cannot download $url (cannot write file)"
-                                case 28
-                                    echo "cannot download $url (timed out)"
-                                case 35
-                                    echo "cannot download $url (TLS handshake failed)"
-                                case 56
-                                    echo "cannot download $url (connection lost)"
-                                case 60
-                                    echo "cannot download $url (certificate not trusted)"
-                                case \*
-                                    echo "cannot download $url (curl error $curl_status)"
-                            end
+                            echo "cannot download $url ($curl_error)"
                         else if ! command tar \
                                 --extract \
                                 --gzip \
