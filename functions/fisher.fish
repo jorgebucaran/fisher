@@ -308,7 +308,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local event
 
                 for file in $plugin_files
-                    command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null || set --append changed_files $file
+                    if ! command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null
+                        set --append changed_files $file
+                    end
 
                     if test -e $file && ! contains -- $file $old_plugin_files
                         set --local tilde_file ($home_to_tilde $file)
@@ -415,8 +417,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             command rm -rf $temp
 
             for plugin in $remove_plugins
-                set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
-                set --query index[1] && set --erase fish_plugins[$index]
+                if set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
+                    set --erase fish_plugins[$index]
+                end
             end
 
             for plugin in $_fisher_plugins
