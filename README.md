@@ -159,7 +159,7 @@ When a plugin fails, Fisher leaves it as it was and goes on with the others. Whe
 
 ```console
 $ fisher install PatrickF1/fzf
-failed     PatrickF1/fzf: cannot download https://api.github.com/repos/PatrickF1/fzf/tarball/HEAD (404 Not Found)
+failed     PatrickF1/fzf: cannot download https://api.github.com/repos/PatrickF1/fzf/tarball/HEAD (HTTP 404)
 ```
 
 [When files are in the way](#when-a-file-is-in-the-way), Fisher lists them under the `failed` line, one file per line.
