@@ -305,7 +305,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
                 set --local changed_files
                 set --local conflict_rows
-                set --local event
+                set --local action
 
                 for file in $plugin_files
                     if ! command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null
@@ -328,11 +328,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 end
 
                 if contains -- $plugin $remove_plugins
-                    set event uninstall
-
-                    for snippet in ($snippets_of $old_plugin_files)
-                        emit {$snippet}_$event $old_plugin
-                    end
+                    set action remove
                 else if ! set --query plugin_files[1]
                     read --local error <$source.error || set error "not a plugin"
                     set --append failed_rows "failed     $plugin: $error"
@@ -344,10 +340,21 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     set --local at " at "$old_plugin_commit
                     set --query argv[1] && set --append unchanged_rows "unchanged  $plugin$at (already up to date)"
                 else
-                    set --query old_plugin[1] && set event update || set event install
+                    set --query old_plugin[1] && set action update || set action install
                 end
 
-                if set --query event[1]
+                if set --query action[1]
+                    if test $action = remove
+                        for snippet in ($snippets_of $old_plugin_files)
+                            emit {$snippet}_uninstall $old_plugin
+                        end
+
+                        set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
+                        set --local at " at "$old_plugin_commit
+                        set --local note " ("(string join ", " $old_plugin_functions)")"
+                        set --append removed_rows "removed    $old_plugin$at$note"
+                    end
+
                     command rm -rf $old_plugin_files
                     functions --erase $old_plugin_all_functions
 
@@ -357,12 +364,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                     set --erase $old_plugin_files_var $old_plugin_commit_var
 
-                    if test $event = uninstall
-                        set --local at " at "$old_plugin_commit
-                        set --local note " ("(string join ", " $old_plugin_functions)")"
-                        set --append removed_rows "removed    $old_plugin$at$note"
-                        set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
-                    else
+                    if test $action != remove
                         command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
 
                         for file in (string replace -- $source/ "" $source_files)
@@ -375,7 +377,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
                         set --query plugin_commit[1] && set --universal _fisher_($to_var $plugin)_commit $plugin_commit
 
-                        if test $event = install
+                        if test $action = install
                             set --universal --append _fisher_plugins $plugin
                             set --local at " at "$plugin_commit
                             set --local note " ("(string join ", " $plugin_functions)")"
@@ -407,7 +409,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         for file in (string match --regex -- '.+/[^/]+\.fish$' $plugin_files)
                             source $file
                             if set --local snippet ($snippets_of $file)
-                                emit {$snippet}_$event $plugin
+                                emit {$snippet}_$action $plugin
                             end
                         end
                     end
