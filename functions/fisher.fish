@@ -339,7 +339,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                     set --append failed_rows "failed     $plugin: "(count $conflict_rows)" files would be overwritten" $conflict_rows
                 else if set --query conflict_rows[1]
                     set --append failed_rows "failed     $plugin: 1 file would be overwritten" $conflict_rows
-                else if test "$plugin" = "$old_plugin" && ! set --query changed_files[1] && test (count $plugin_files) = (count $old_plugin_files)
+                else if test "$plugin" = "$old_plugin" && ! set --query changed_files[1] && test "$plugin_files" = "$old_plugin_files"
                     set --local at " at "$old_plugin_commit
                     set --query argv[1] && set --append unchanged_rows "unchanged  $plugin$at (already up to date)"
                 else
