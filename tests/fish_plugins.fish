@@ -1,24 +1,24 @@
 set --prepend PATH (status dirname)/stubs
 cd $__fish_config_dir
 
-fisher install owner/repo owner/another >/dev/null
+fisher install owner/repo owner/another
 @test "install adds a line for each plugin" (string collect <fish_plugins) = "\
 owner/repo
 owner/another"
 
-fisher install owner/repo@v1 >/dev/null
+fisher install owner/repo@v1
 @test "install edits the plugin's line in place" (string collect <fish_plugins) = "\
 owner/repo@v1
 owner/another"
 
-fisher remove owner/repo >/dev/null
+fisher remove owner/repo
 @test "remove deletes the plugin's line" (string collect <fish_plugins) = owner/another
 
-fisher remove owner/another >/dev/null
+fisher remove owner/another
 @test "remove deletes fish_plugins when no plugins are left" ! -e fish_plugins
 
 printf "%s\n" owner/repo owner/another owner/monorepo//fish >fish_plugins
-fisher update >/dev/null
+fisher update
 @test "update installs every plugin in fish_plugins" (fisher list | string collect) = "\
 owner/repo
 owner/another
@@ -34,7 +34,7 @@ removed    owner/monorepo//fish at 9ee431e (monorepo)"
     (fisher update) = "Already up to date with fish_plugins"
 
 printf "%s\n" owner/repo@v2 owner/another owner/MixedCase owner/repo@v1 >fish_plugins
-fisher update >/dev/null
+fisher update
 @test "update keeps the last line when fish_plugins lists a plugin twice" (string collect <fish_plugins) = "\
 owner/repo@v1
 owner/another
@@ -59,24 +59,24 @@ removed    owner/another at d3c89ab (another)
 removed    owner/MixedCase at 5801c66 (mixedcase)
 removed    owner/monorepo//fish at 9ee431e (monorepo)"
 
-fisher update &>/dev/null
+fisher update
 @test "update exits with status 2 without fish_plugins" $status -eq 2
 
 printf "%s\n" owner/repo@v1 owner/another >fish_plugins
-fisher install owner/MixedCase >/dev/null
+fisher install owner/MixedCase
 @test "install on a new machine installs every plugin in fish_plugins" (fisher list | string collect) = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"
 
 printf "%s\n" owner/repo@v1 owner >fish_plugins
-fisher update &>/dev/null
+fisher update
 @test "update exits with status 2 if a line is not a plugin" $status -eq 2
 @test "update changes nothing if a line is not a plugin" (fisher list | string collect) = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"
 
-fisher install owner/empty &>/dev/null
+fisher install owner/empty
 @test "install exits with status 2 if a line of fish_plugins is not a plugin" \
     $status -eq 2

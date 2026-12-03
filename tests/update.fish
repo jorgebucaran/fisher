@@ -1,7 +1,7 @@
 set --prepend PATH (status dirname)/stubs
 cd $__fish_config_dir
 
-fisher install owner/repo >/dev/null
+fisher install owner/repo
 command publish owner/repo functions/new.fish
 @test "update gets the latest commit and shows what changed" \
     (fisher update owner/repo) = "updated    owner/repo from 8434e1c to 3d8b81d (added new)"
@@ -16,8 +16,8 @@ command publish --remove owner/repo functions/new.fish
 @test "update deletes the files the latest commit removes" ! -e functions/new.fish
 
 command publish owner/repo functions/new.fish
-fisher install owner/repo@v1 >/dev/null
-fisher update owner/repo >/dev/null
+fisher install owner/repo@v1
+fisher update owner/repo
 @test "update keeps a pinned plugin on its version" ! -e functions/new.fish
 
 command publish owner/repo@v1 functions/later.fish
@@ -27,15 +27,15 @@ command publish owner/repo@v1 functions/later.fish
 @test "update fails if you give another version" \
     (fisher update owner/repo@v2) = "failed     owner/repo@v2: not installed"
 
-fisher install owner/another >/dev/null
+fisher install owner/another
 command publish owner/another functions/new.fish
-fisher update owner/missing owner/another >/dev/null
+fisher update owner/missing owner/another
 @test "update exits with status 1 if a plugin is not installed" $status -eq 1
 @test "update still updates the other plugins if a plugin is not installed" \
     -e functions/new.fish
 
 command publish owner/another functions/another.fish "function another; echo updated; end"
-fisher update owner/another >/dev/null
+fisher update owner/another
 @test "update loads the new version right away" (another) = updated
 
 command publish owner/repo@v1 functions/another.fish
@@ -43,12 +43,12 @@ command publish owner/repo@v1 functions/another.fish
 failed     owner/repo@v1: 1 file would be overwritten
            $__fish_config_dir/functions/another.fish (owned by owner/another)"
 
-fisher update owner &>/dev/null
+fisher update owner
 @test "update exits with status 2 if a plugin name is invalid" $status -eq 2
 
 command cp (status fish-path) $TMPDIR/old-fish
 $TMPDIR/old-fish --command "
     source $(functions --details fisher)
     command rm -f $TMPDIR/old-fish
-    fisher update owner/another" >/dev/null
+    fisher update owner/another"
 @test "update works after fish is upgraded in the same shell" $status -eq 0

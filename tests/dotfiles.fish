@@ -6,7 +6,7 @@ command mkdir ~/dotfiles
 function hello
     echo hello
 end
-funcsave --directory ~/dotfiles/fish/functions hello >/dev/null
+funcsave --directory ~/dotfiles/fish/functions hello
 @test "install copies your functions from a directory" \
     (fisher install ~/dotfiles/fish) = "installed  ~/dotfiles/fish (hello)"
 @test "install writes the directory to fish_plugins with ~" \
@@ -15,7 +15,7 @@ funcsave --directory ~/dotfiles/fish/functions hello >/dev/null
 function bye
     echo bye
 end
-funcsave --directory ~/dotfiles/fish/functions bye >/dev/null
+funcsave --directory ~/dotfiles/fish/functions bye
 @test "update copies a function you add to the directory" \
     (fisher update ~/dotfiles/fish) = "updated    ~/dotfiles/fish (added bye)"
 
@@ -32,16 +32,16 @@ cd $__fish_config_dir
 
 command mv fish_plugins ~/dotfiles
 command ln -s ~/dotfiles/fish_plugins fish_plugins
-fisher install owner/repo >/dev/null
+fisher install owner/repo
 @test "install follows fish_plugins if it is a link" (string collect <~/dotfiles/fish_plugins) = "\
 ~/dotfiles/fish
 owner/repo"
 
-fisher list | fisher remove >/dev/null
+fisher list | fisher remove
 @test "remove keeps fish_plugins if it is a link" -L fish_plugins
 
 set --global fisher_path ~/.local/share/fisher
-fisher install owner/repo >/dev/null
+fisher install owner/repo
 @test "install puts plugin files in \$fisher_path" -e $fisher_path/functions/repo.fish
 @test "install keeps plugin files out of your Fish configuration" ! -e functions/repo.fish
 
