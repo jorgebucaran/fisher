@@ -39,13 +39,7 @@ You can install a plugin from a local directory too.
 fisher install ~/dotfiles/fish
 ```
 
-To install from a private repository, add the host and a [personal access token](https://github.com/settings/tokens) to `~/.netrc`. curl reads this file for the host it is downloading from. For GitHub, that looks like this:
-
-```netrc
-machine api.github.com
-login x
-password github_pat_11AAAN5JA0H1saaj8H7Q2k...
-```
+To install from a private repository, use a [personal access token](#using-personal-access-tokens).
 
 ### Pinning a version
 
@@ -208,6 +202,18 @@ end
 The first line sets `$fisher_path` to the directory where you want Fisher to install plugins. The rest make Fish load functions, completions and `conf.d` files from there. For theme plugins, see [Themes](#themes).
 
 Your Fish configuration now holds only your own files, and you can sync all of it.
+
+## Using personal access tokens
+
+Use a [personal access token](https://github.com/settings/tokens) to install from a private repository, or when Fisher says you've reached GitHub's rate limit. For GitHub, add these lines to [`~/.netrc`](https://everything.curl.dev/usingcurl/netrc.html):
+
+```netrc
+machine api.github.com
+login octocat
+password github_pat_11AAAN5JA0H1saaj8H7Q2k...
+```
+
+Use your GitHub username as the login and your token as the password.
 
 ## When a file is in the way
 
