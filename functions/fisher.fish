@@ -90,12 +90,12 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local failed_rows
 
             if set --local invalid_plugins ($invalid_of $given_plugins)
-                printf "fisher: invalid plugin name: \"%s\"\n" $invalid_plugins >&2
+                printf "fisher: invalid plugin: \"%s\"\n" $invalid_plugins >&2
                 return 2
             end
 
             if set --local invalid_plugins ($invalid_of $fish_plugins)
-                printf "fisher: invalid plugin name in fish_plugins: \"%s\"\n" $invalid_plugins >&2
+                printf "fisher: invalid plugin in fish_plugins: \"%s\"\n" $invalid_plugins >&2
                 return 2
             end
 

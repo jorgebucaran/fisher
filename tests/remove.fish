@@ -38,4 +38,4 @@ fisher remove </dev/null
 @test "remove exits with status 2 without a plugin" $status -eq 2
 
 fisher remove owner
-@test "remove exits with status 2 if a plugin name is invalid" $status -eq 2
+@test "remove exits with status 2 if a plugin is invalid" $status -eq 2

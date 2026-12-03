@@ -68,12 +68,12 @@ fisher install </dev/null
 
 for name in owner owner/repo@ owner/repo// \~owner/repo ""
     fisher install $name
-    @test "install exits with status 2 if a plugin name is invalid: \"$name\"" \
+    @test "install exits with status 2 if a plugin is invalid: \"$name\"" \
         $status -eq 2
 end
 
 fisher install owner/repo@v2 owner
-@test "install changes nothing if a plugin name is invalid" \
+@test "install changes nothing if a plugin is invalid" \
     (fisher list '^owner/repo') = owner/repo@v1
 
 command mkdir -p owner/repo

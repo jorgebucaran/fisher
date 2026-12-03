@@ -44,7 +44,7 @@ failed     owner/repo@v1: 1 file would be overwritten
            $__fish_config_dir/functions/another.fish (owned by owner/another)"
 
 fisher update owner
-@test "update exits with status 2 if a plugin name is invalid" $status -eq 2
+@test "update exits with status 2 if a plugin is invalid" $status -eq 2
 
 command cp (status fish-path) $TMPDIR/old-fish
 $TMPDIR/old-fish --command "
