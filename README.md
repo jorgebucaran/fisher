@@ -97,7 +97,7 @@ Fisher is a plugin too. To update it:
 fisher update jorgebucaran/fisher
 ```
 
-Run `fisher update` with no arguments to make your plugins match your [`fish_plugins`](#the-fish_plugins-file) file.
+To update every plugin in your [`fish_plugins`](#the-fish_plugins-file) file, run `fisher update` with no arguments.
 
 ### Removing plugins
 
