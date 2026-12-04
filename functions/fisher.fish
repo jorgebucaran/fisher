@@ -195,20 +195,20 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 end
             end
 
-            if isatty stderr && set --query fetch_plugins[1]
-                if test (count $fetch_plugins) = 1
-                    echo -n Fetching 1 plugin
-                else
-                    echo -n Fetching (count $fetch_plugins) plugins
-                end
-            end >&2
-
             set --local fish_path (status fish-path)
             test -x "$fish_path" || set fish_path fish
 
             set --local pending_plugins $remove_plugins $fetch_plugins
-            set --local temp (command mktemp -d)
+            set --local temp (command mktemp -d) || return 1
             set --local pids
+
+            if isatty stderr && set --query fetch_plugins[1]
+                if set --query fetch_plugins[2]
+                    echo -n Fetching (count $fetch_plugins) plugins
+                else
+                    echo -n Fetching 1 plugin
+                end
+            end >&2
 
             for plugin in $fetch_plugins
                 set --local source $temp/(contains --index -- $plugin $pending_plugins)
