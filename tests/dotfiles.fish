@@ -40,6 +40,12 @@ owner/repo"
 fisher list | fisher remove
 @test "remove keeps fish_plugins if it is a link" -L fish_plugins
 
+set --local path dotfiles/(string repeat --count 40 nested/)fish
+command mkdir -p ~/$path
+command cp -R ~/dotfiles/fish/functions ~/$path
+@test "install copies your functions from a directory however long its path is" \
+    (fisher install ~/$path) = "installed  ~/$path (hello)"
+
 set --global fisher_path ~/.local/share/fisher
 fisher install owner/repo
 @test "install puts plugin files in \$fisher_path" -e $fisher_path/functions/repo.fish

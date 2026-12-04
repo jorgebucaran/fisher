@@ -206,11 +206,12 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local fish_path (status fish-path)
             test -x "$fish_path" || set fish_path fish
 
+            set --local pending_plugins $remove_plugins $fetch_plugins
             set --local temp (command mktemp -d)
             set --local pids
 
             for plugin in $fetch_plugins
-                set --local source $temp/($to_var $plugin)
+                set --local source $temp/(contains --index -- $plugin $pending_plugins)
 
                 fisher_path=$fisher_path $fish_path --no-config --command '
                     set source $argv[1]
@@ -283,14 +284,14 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 echo -en "\r\033[2K" >&2
             end
 
-            for plugin in $remove_plugins $fetch_plugins
+            for plugin in $pending_plugins
                 set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
                 set --local old_plugin_files_var _fisher_($to_var "$old_plugin")_files
                 set --local old_plugin_files ($tilde_to_home $$old_plugin_files_var)
                 set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
                 set --local old_plugin_commit_var _fisher_($to_var "$old_plugin")_commit
                 set --local old_plugin_commit $$old_plugin_commit_var
-                set --local source $temp/($to_var $plugin)
+                set --local source $temp/(contains --index -- $plugin $pending_plugins)
                 set --local source_files $source/{functions,themes,conf.d,completions}/*
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
                 set --local plugin_functions ($functions_of $plugin_files | $public_of)
