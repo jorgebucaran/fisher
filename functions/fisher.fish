@@ -297,7 +297,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local plugin_commit (test -e $source.commit && string collect <$source.commit)
                 set --local changed_files
                 set --local conflict_rows
+                set --local copied_files
                 set --local action
+                set --local error
 
                 for file in $plugin_files
                     if ! command --query diff ||
@@ -324,13 +326,16 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
 
                 if contains -- $plugin $remove_plugins
                     set action remove
+
+                    for snippet in ($snippets_of $old_plugin_files)
+                        emit {$snippet}_uninstall $old_plugin
+                    end
                 else if ! set --query plugin_files[1]
-                    read --local error <$source.error || set error "not a plugin"
-                    set --append failed_rows "failed     $plugin: $error"
+                    read error <$source.error || set error "not a plugin"
                 else if set --query conflict_rows[2]
-                    set --append failed_rows "failed     $plugin: "(count $conflict_rows)" files would be overwritten" $conflict_rows
+                    set error (count $conflict_rows)" files would be overwritten"
                 else if set --query conflict_rows[1]
-                    set --append failed_rows "failed     $plugin: 1 file would be overwritten" $conflict_rows
+                    set error "1 file would be overwritten"
                 else if test "$plugin" = "$old_plugin" &&
                         ! set --query changed_files[1] &&
                         test "$plugin_files" = "$old_plugin_files"
@@ -346,79 +351,83 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 end
 
                 if set --query action[1]
-                    if test $action = remove
-                        for snippet in ($snippets_of $old_plugin_files)
-                            emit {$snippet}_uninstall $old_plugin
-                        end
-
-                        set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
-                        set --local at " at "$old_plugin_commit
-                        set --local note " ("(string join ", " $old_plugin_functions)")"
-                        set --append removed_rows "removed    $old_plugin$at$note"
-                    end
-
-                    command rm -rf $old_plugin_files
                     functions --erase ($functions_of $old_plugin_files)
 
                     for completion in ($completions_of $old_plugin_files)
                         complete --erase --command $completion
                     end
 
-                    set --erase $old_plugin_files_var $old_plugin_commit_var
-
-                    if test $action != remove
+                    if ! command rm -rf $old_plugin_files
+                        set error "cannot remove files"
+                    else if set --query plugin_files[1]
                         command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
 
                         for file in (string replace -- $source/ "" $source_files)
                             if ! test -e $fisher_path/$file
-                                command cp -RLf $source/$file $fisher_path/$file
+                                set --append copied_files $fisher_path/$file
+
+                                if ! command cp -RLf $source/$file $fisher_path/$file
+                                    set error "cannot copy files"
+                                end
+                            end
+                        end
+                    end
+                end
+
+                if set --query error[1]
+                    command rm -rf $copied_files
+                    set --append failed_rows "failed     $plugin: $error" $conflict_rows
+                else if test "$action" = remove
+                    set --erase $old_plugin_files_var $old_plugin_commit_var
+                    set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
+                    set --local at " at "$old_plugin_commit
+                    set --local note " ("(string join ", " $old_plugin_functions)")"
+                    set --append removed_rows "removed    $old_plugin$at$note"
+                else if set --query action[1]
+                    set --erase $old_plugin_files_var $old_plugin_commit_var
+                    set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
+
+                    if set --query plugin_commit[1]
+                        set --universal _fisher_($to_var $plugin)_commit $plugin_commit
+                    end
+
+                    if test $action = install
+                        set --universal --append _fisher_plugins $plugin
+                        set --local at " at "$plugin_commit
+                        set --local note " ("(string join ", " $plugin_functions)")"
+                        set --append installed_rows "installed  $plugin$at$note"
+                    else
+                        set _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)] $plugin
+                        set --local changes
+
+                        for function in $plugin_functions
+                            if ! contains -- $function $old_plugin_functions
+                                set --append changes "added $function"
                             end
                         end
 
-                        set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
-
-                        if set --query plugin_commit[1]
-                            set --universal _fisher_($to_var $plugin)_commit $plugin_commit
+                        for function in $old_plugin_functions
+                            if ! contains -- $function $plugin_functions
+                                set --append changes "removed $function"
+                            end
                         end
 
-                        if test $action = install
-                            set --universal --append _fisher_plugins $plugin
+                        set --local note " ("(string join ", " $changes)")"
+
+                        if test "$old_plugin_commit" = "$plugin_commit"
                             set --local at " at "$plugin_commit
-                            set --local note " ("(string join ", " $plugin_functions)")"
-                            set --append installed_rows "installed  $plugin$at$note"
+                            set --append updated_rows "updated    $plugin$at$note"
                         else
-                            set _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)] $plugin
-                            set --local changes
-
-                            for function in $plugin_functions
-                                if ! contains -- $function $old_plugin_functions
-                                    set --append changes "added $function"
-                                end
-                            end
-
-                            for function in $old_plugin_functions
-                                if ! contains -- $function $plugin_functions
-                                    set --append changes "removed $function"
-                                end
-                            end
-
-                            set --local note " ("(string join ", " $changes)")"
-
-                            if test "$old_plugin_commit" = "$plugin_commit"
-                                set --local at " at "$plugin_commit
-                                set --append updated_rows "updated    $plugin$at$note"
-                            else
-                                set --local from " from "$old_plugin_commit
-                                set --local to " to "$plugin_commit
-                                set --append updated_rows "updated    $plugin$from$to$note"
-                            end
+                            set --local from " from "$old_plugin_commit
+                            set --local to " to "$plugin_commit
+                            set --append updated_rows "updated    $plugin$from$to$note"
                         end
+                    end
 
-                        for file in (string match -- '*.fish' $plugin_files)
-                            source $file
-                            if set --local snippet ($snippets_of $file)
-                                emit {$snippet}_$action $plugin
-                            end
+                    for file in (string match -- '*.fish' $plugin_files)
+                        source $file
+                        if set --local snippet ($snippets_of $file)
+                            emit {$snippet}_$action $plugin
                         end
                     end
                 end

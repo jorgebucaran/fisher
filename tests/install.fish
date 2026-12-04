@@ -119,3 +119,21 @@ fisher install owner/nested
     (fisher list nested) = owner/nested
 @test "install leaves an identical directory as it is" \
     (command ls functions/nested) = data
+
+command rm functions/repo.fish
+command chmod a-w conf.d
+fisher install owner/repo
+@test "install exits with status 1 if it cannot write the plugin's files" $status -eq 1
+@test "install fails if it cannot write the plugin's files" \
+    (fisher install owner/repo) = "failed     owner/repo: cannot copy files"
+command chmod u+w conf.d
+@test "install does not add the plugin if it cannot write the plugin's files" \
+    -z (fisher list '^owner/repo')
+
+for dir in functions conf.d completions
+    command chmod a-w $dir
+    fisher install owner/repo
+    command chmod u+w $dir
+    @test "install leaves none of the plugin's files if it cannot write to $dir" \
+        -z (path filter functions/repo.fish conf.d/repo.fish completions/repo.fish)
+end
