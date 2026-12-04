@@ -300,7 +300,8 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 set --local action
 
                 for file in $plugin_files
-                    if ! command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null
+                    if ! command --query diff ||
+                            ! command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null
                         set --append changed_files $file
                     end
 
