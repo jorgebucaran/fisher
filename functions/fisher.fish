@@ -117,12 +117,14 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             end
 
             if set --local invalid_plugins ($invalid_of $fish_plugins)
-                printf "fisher: invalid plugin in fish_plugins: \"%s\"\n" $invalid_plugins >&2
+                printf "fisher: invalid plugin in fish_plugins: \"%s\"\n" \
+                    $invalid_plugins >&2
                 return 2
             end
 
             if ! set --query argv[1] && ! test -e $fish_plugins_file
-                printf "fisher: cannot update, file not found: \"%s\"\n" ($home_to_tilde $fish_plugins_file) >&2
+                printf "fisher: cannot update, file not found: \"%s\"\n" \
+                    ($home_to_tilde $fish_plugins_file) >&2
                 return 2
             end
 
@@ -243,7 +245,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                         set curl_status $pipestatus[1]
 
                         if contains -- $http_code 403 429 &&
-                                string match --quiet --ignore-case -- "x-ratelimit-remaining: 0*" <$source.headers
+                                string match \
+                                    --quiet \
+                                    --ignore-case -- "x-ratelimit-remaining: 0*" <$source.headers
                             echo "cannot download $url (rate limit exceeded)"
                         else if test -n "$http_code" && test $http_code -ge 400
                             echo "cannot download $url (HTTP $http_code)"
@@ -262,7 +266,9 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                             command ln -s $source.tmp/$subdir $source
                             command gzip -dc $source.tgz |
                                 command head -c 1024 |
-                                string replace --filter --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" >$source.commit
+                                string replace \
+                                    --filter \
+                                    --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" >$source.commit
                         end
                     else if command test $argv[2] -ef $fisher_path
                         echo same directory as fisher_path

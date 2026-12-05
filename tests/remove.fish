@@ -7,7 +7,8 @@ fisher install owner/repo
 @test "remove takes the plugin off the list" -z (fisher list)
 @test "remove deletes the plugin's files" ! -e functions/repo.fish
 @test "remove unloads the plugin's functions right away" -z (functions repo)
-@test "remove unloads the plugin's completions right away" -z (complete --command repo)
+@test "remove unloads the plugin's completions right away" \
+    -z (complete --command repo)
 
 fisher install owner/repo@v1
 fisher remove owner/repo
@@ -43,7 +44,8 @@ fisher remove owner
 fisher install owner/repo
 command chmod a-w functions
 fisher remove owner/repo
-@test "remove exits with status 1 if it cannot delete the plugin's files" $status -eq 1
+@test "remove exits with status 1 if it cannot delete the plugin's files" \
+    $status -eq 1
 @test "remove fails if it cannot delete the plugin's files" \
     (fisher remove owner/repo) = "failed     owner/repo: cannot remove files"
 command chmod u+w functions

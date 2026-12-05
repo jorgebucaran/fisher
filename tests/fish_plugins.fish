@@ -12,7 +12,8 @@ owner/repo@v1
 owner/another"
 
 fisher remove owner/repo
-@test "remove deletes the plugin's line" (string collect <fish_plugins) = owner/another
+@test "remove deletes the plugin's line" \
+    (string collect <fish_plugins) = owner/another
 
 fisher remove owner/another
 @test "remove deletes fish_plugins when no plugins are left" ! -e fish_plugins

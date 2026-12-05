@@ -59,7 +59,8 @@ $TMPDIR/old-fish --command "
 command publish owner/another functions/locked.fish
 command chmod a-w functions
 fisher update owner/another
-@test "update exits with status 1 if it cannot replace the plugin's files" $status -eq 1
+@test "update exits with status 1 if it cannot replace the plugin's files" \
+    $status -eq 1
 @test "update fails if it cannot replace the plugin's files" \
     (fisher update owner/another) = "failed     owner/another: cannot remove files"
 command chmod u+w functions

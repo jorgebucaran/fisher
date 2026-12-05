@@ -24,10 +24,12 @@ owner/another"
     (fisher list '^owner/a') = owner/another
 
 fisher install gitlab.com/owner/repo codeberg.org/owner/repo git.sr.ht/~owner/repo
-@test "install gets a plugin from GitLab" (fisher list gitlab) = gitlab.com/owner/repo
+@test "install gets a plugin from GitLab" \
+    (fisher list gitlab) = gitlab.com/owner/repo
 @test "install gets a plugin from Codeberg" \
     (fisher list codeberg) = codeberg.org/owner/repo
-@test "install gets a plugin from SourceHut" (fisher list sr.ht) = git.sr.ht/~owner/repo
+@test "install gets a plugin from SourceHut" \
+    (fisher list sr.ht) = git.sr.ht/~owner/repo
 
 fisher install owner/monorepo//fish
 @test "install gets a plugin from a subdirectory of a repository" \
@@ -38,7 +40,8 @@ fisher install owner/monorepo//fish
     (fisher install owner/monorepo//missing) = "failed     owner/monorepo//missing: no such directory"
 
 fisher install owner/repo@v1
-@test "install pins a plugin to a version" (fisher list '^owner/repo') = owner/repo@v1
+@test "install pins a plugin to a version" \
+    (fisher list '^owner/repo') = owner/repo@v1
 
 @test "install shows the old and the new commit when it replaces a version" \
     (fisher install owner/repo@v2) = "updated    owner/repo@v2 from 778c1f8 to a154c8e"
@@ -47,10 +50,12 @@ fisher install owner/repo@v1
 @test "install adds the files that are new in a version" -e completions/repo.fish
 
 fisher install owner/repo@v1
-@test "install deletes the files a version does not have" ! -e completions/repo.fish
+@test "install deletes the files a version does not have" \
+    ! -e completions/repo.fish
 
 fisher install owner/repo
-@test "install without a version unpins a plugin" (fisher list '^owner/repo') = owner/repo
+@test "install without a version unpins a plugin" \
+    (fisher list '^owner/repo') = owner/repo
 
 fisher install owner/monorepo//fish@v2
 @test "install pins a subdirectory to a version" \
@@ -123,7 +128,8 @@ fisher install owner/nested
 command rm functions/repo.fish
 command chmod a-w conf.d
 fisher install owner/repo
-@test "install exits with status 1 if it cannot write the plugin's files" $status -eq 1
+@test "install exits with status 1 if it cannot write the plugin's files" \
+    $status -eq 1
 @test "install fails if it cannot write the plugin's files" \
     (fisher install owner/repo) = "failed     owner/repo: cannot copy files"
 command chmod u+w conf.d
