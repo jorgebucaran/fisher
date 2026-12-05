@@ -8,6 +8,12 @@ set --local resource $fixtures/(string replace https:// "" $argv[-1])
 
 echo -n >$_flag_dump_header
 
+if test "$curl_stub_ratelimit_remaining" = 0
+    echo "x-ratelimit-remaining: 0" >$_flag_dump_header
+    echo 403
+    exit 0
+end
+
 if ! test -d $resource
     echo 404
     exit 0
@@ -27,6 +33,9 @@ set --export GIT_COMMITTER_DATE 2025-01-01T00:00:00Z
 command git init --quiet
 command git add --all
 command git commit --quiet --message fixture
-command git archive --format=tar.gz --prefix=(command basename $resource)/ --output=$_flag_output HEAD
+command git archive \
+    --format=tar.gz \
+    --prefix=(command basename $resource)/ \
+    --output=$_flag_output HEAD
 command rm -rf $GIT_DIR
 echo 200

@@ -34,6 +34,9 @@ fisher update owner/missing owner/another
 @test "update still updates the other plugins if a plugin is not installed" \
     -e functions/new.fish
 
+@test "update says when you have reached GitHub's rate limit" \
+    (curl_stub_ratelimit_remaining=0 fisher update owner/another) = "failed     owner/another: cannot download https://api.github.com/repos/owner/another/tarball/HEAD (rate limit exceeded)"
+
 command publish owner/another functions/another.fish "function another; echo updated; end"
 fisher update owner/another
 @test "update loads the new version right away" (another) = updated
