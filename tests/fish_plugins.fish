@@ -20,13 +20,13 @@ fisher remove owner/another
 
 printf "%s\n" owner/repo owner/another owner/monorepo//fish >fish_plugins
 fisher update
-@test "update installs every plugin in fish_plugins" (fisher list | string collect) = "\
+@test "update installs every plugin in fish_plugins" "$(fisher list)" = "\
 owner/repo
 owner/another
 owner/monorepo//fish"
 
 printf "%s\n" owner/repo@v1 owner/another owner/MixedCase >fish_plugins
-@test "update makes your plugins match fish_plugins" (fisher update | string collect) = "\
+@test "update makes your plugins match fish_plugins" "$(fisher update)" = "\
 installed  owner/MixedCase at 5801c66 (mixedcase)
 updated    owner/repo@v1 from 8434e1c to 778c1f8
 removed    owner/monorepo//fish at 9ee431e (monorepo)"
@@ -42,7 +42,7 @@ owner/another
 owner/MixedCase"
 
 printf "%s\n" owner/repo@v3 owner/another owner/MixedCase owner/monorepo//fish >fish_plugins
-@test "update fails if a line cannot be installed" (fisher update | string collect) = "\
+@test "update fails if a line cannot be installed" "$(fisher update)" = "\
 installed  owner/monorepo//fish at 9ee431e (monorepo)
 failed     owner/repo@v3: cannot download https://api.github.com/repos/owner/repo/tarball/v3 (HTTP 404)"
 @test "update leaves the plugin alone if its line cannot be installed" \
@@ -54,7 +54,7 @@ owner/MixedCase
 owner/monorepo//fish"
 
 printf "" >fish_plugins
-@test "update removes every plugin if fish_plugins is empty" (fisher update | string collect) = "\
+@test "update removes every plugin if fish_plugins is empty" "$(fisher update)" = "\
 removed    owner/repo@v1 at 778c1f8 (repo)
 removed    owner/another at d3c89ab (another)
 removed    owner/MixedCase at 5801c66 (mixedcase)
@@ -65,7 +65,7 @@ fisher update
 
 printf "%s\n" owner/repo@v1 owner/another >fish_plugins
 fisher install owner/MixedCase
-@test "install on a new machine installs every plugin in fish_plugins" (fisher list | string collect) = "\
+@test "install on a new machine installs every plugin in fish_plugins" "$(fisher list)" = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"
@@ -73,7 +73,7 @@ owner/MixedCase"
 printf "%s\n" owner/repo@v1 owner >fish_plugins
 fisher update
 @test "update exits with status 2 if a line is not a plugin" $status -eq 2
-@test "update changes nothing if a line is not a plugin" (fisher list | string collect) = "\
+@test "update changes nothing if a line is not a plugin" "$(fisher list)" = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"

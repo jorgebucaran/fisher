@@ -42,7 +42,7 @@ fisher update owner/another
 @test "update loads the new version right away" (another) = updated
 
 command publish owner/repo@v1 functions/another.fish
-@test "update fails if another plugin has a file with the same name" (fisher update owner/repo | string collect) = "\
+@test "update fails if another plugin has a file with the same name" "$(fisher update owner/repo)" = "\
 failed     owner/repo@v1: 1 file would be overwritten
            $__fish_config_dir/functions/another.fish (owned by owner/another)"
 

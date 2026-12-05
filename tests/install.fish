@@ -17,7 +17,7 @@ fisher install owner/repo
 fisher install https://github.com/owner/another
 @test "install accepts a GitHub URL" (fisher list another) = owner/another
 
-@test "list shows your installed plugins" (fisher list | string collect) = "\
+@test "list shows your installed plugins" "$(fisher list)" = "\
 owner/repo
 owner/another"
 @test "list filters plugins with a regular expression" \
@@ -100,7 +100,7 @@ fisher install owner/missing owner/repo@v1
 @test "install still installs the other plugins if a repository does not exist" \
     (fisher list '^owner/repo') = owner/repo@v1
 
-@test "install fails if another plugin has a file with the same name" (fisher install other/repo | string collect) = "\
+@test "install fails if another plugin has a file with the same name" "$(fisher install other/repo)" = "\
 failed     other/repo: 1 file would be overwritten
            $__fish_config_dir/functions/repo.fish (owned by owner/repo@v1)"
 @test "install leaves the other plugin's file alone" (string collect <functions/repo.fish) = "\
@@ -110,7 +110,7 @@ end"
 
 fisher remove owner/repo
 command touch functions/repo.fish
-@test "install fails if you have a different file with the same name" (fisher install owner/repo | string collect) = "\
+@test "install fails if you have a different file with the same name" "$(fisher install owner/repo)" = "\
 failed     owner/repo: 1 file would be overwritten
            $__fish_config_dir/functions/repo.fish"
 
@@ -134,12 +134,12 @@ fisher install owner/repo
     (fisher install owner/repo) = "failed     owner/repo: cannot copy files"
 command chmod u+w conf.d
 @test "install does not add the plugin if it cannot write the plugin's files" \
-    -z (fisher list '^owner/repo')
+    -z "$(fisher list '^owner/repo')"
 
 for dir in functions conf.d completions
     command chmod a-w $dir
     fisher install owner/repo
     command chmod u+w $dir
     @test "install leaves none of the plugin's files if it cannot write to $dir" \
-        -z (path filter functions/repo.fish conf.d/repo.fish completions/repo.fish)
+        -z "$(path filter functions/repo.fish conf.d/repo.fish completions/repo.fish)"
 end
