@@ -121,9 +121,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
                 return 2
             end
 
-            if test "$cmd" = update &&
-                    ! set --query argv[1] &&
-                    ! test -e $fish_plugins_file
+            if ! set --query argv[1] && ! test -e $fish_plugins_file
                 printf "fisher: cannot update, file not found: \"%s\"\n" ($home_to_tilde $fish_plugins_file) >&2
                 return 2
             end
@@ -154,7 +152,7 @@ function fisher --argument-names cmd --description "A plugin manager for Fish"
             set --local old_plugins_keys ($key_of $old_plugins)
             set --local fish_plugins_keys ($key_of $fish_plugins)
 
-            if test "$cmd" = update && ! set --query argv[1]
+            if ! set --query argv[1]
                 set fetch_plugins $fish_plugins
 
                 for plugin in $old_plugins
