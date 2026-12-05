@@ -47,7 +47,13 @@ fisher remove owner/repo
 @test "remove fails if it cannot delete the plugin's files" \
     (fisher remove owner/repo) = "failed     owner/repo: cannot remove files"
 command chmod u+w functions
-@test "remove keeps the plugin if it cannot delete the plugin's files" (fisher list) = owner/repo
+@test "remove keeps the plugin if it cannot delete the plugin's files" \
+    (fisher list) = owner/repo
 
 fisher remove owner/repo
 @test "remove deletes the plugin's files once it can" ! -e functions/repo.fish
+
+set --local self (path normalize (status dirname)/..)
+fisher install $self
+@test "remove can remove Fisher itself" \
+    (fisher remove $self) = "removed    $self (fisher)"
