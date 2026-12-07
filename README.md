@@ -158,7 +158,7 @@ failed     PatrickF1/fzf: cannot download https://api.github.com/repos/PatrickF1
 
 [When files are in the way](#when-a-file-is-in-the-way), Fisher lists them under the `failed` line, one file per line.
 
-The lines go to stdout, failures included. If no plugin fails, Fisher exits with status 0. If any plugin fails, Fisher exits with status 1. Fisher checks the command line and `fish_plugins` before it changes anything. If either one has an error, Fisher prints the error to stderr, like `fisher: invalid plugin: "PatrickF1"`, and exits with status 2.
+The lines go to stdout, failures included. If no plugin fails, Fisher exits with status 0. If any plugin fails, Fisher exits with status 1. Fisher checks the command line and `fish_plugins` before it changes anything. If either one has an error, Fisher prints the error to stderr, like `fisher: invalid plugin: 'PatrickF1'`, and exits with status 2.
 
 ## Dotfiles
 

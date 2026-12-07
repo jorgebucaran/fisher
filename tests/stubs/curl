@@ -4,12 +4,12 @@ argparse --ignore-unknown dump-header= output= -- $argv
 
 set --local fixtures $TMPDIR/fixtures
 test -d $fixtures || set fixtures (status dirname)/../fixtures
-set --local resource $fixtures/(string replace https:// "" $argv[-1])
+set --local resource $fixtures/(string replace https:// '' $argv[-1])
 
 echo -n >$_flag_dump_header
 
 if test "$curl_stub_ratelimit_remaining" = 0
-    echo "x-ratelimit-remaining: 0" >$_flag_dump_header
+    echo 'x-ratelimit-remaining: 0' >$_flag_dump_header
     echo 403
     exit 0
 end
