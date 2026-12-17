@@ -139,7 +139,10 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
 
                 for plugin in ($tilde_to_home $$plugins_var)
                     if $is_path $plugin
-                        $is_absolute $plugin || set plugin $PWD/$plugin
+                        if ! $is_absolute $plugin
+                            set plugin $PWD/$plugin
+                        end
+
                         set plugin (builtin realpath --no-symlinks $plugin)
                     end
 
@@ -174,8 +177,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                         test -e $file || set --append missing_files $file
                     end
 
-                    if contains -- $plugin $old_plugins &&
-                            ! set --query missing_files[1]
+                    if contains -- $plugin $old_plugins && ! set --query missing_files[1]
                         set --local at ' at '$$plugin_commit_var
                         set --append unchanged_rows "unchanged  $plugin$at (already installed)"
                     else
