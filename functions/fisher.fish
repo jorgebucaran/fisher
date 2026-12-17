@@ -1,4 +1,10 @@
 function fisher --argument-names cmd --description 'A plugin manager for Fish'
+    switch $version
+        case '3.1.*' '3.2.*'
+            echo "fisher: unsupported Fish version: '$version' (Fisher needs Fish 3.3 or newer)" >&2
+            return 2
+    end
+
     set --query fisher_path || set --local fisher_path $__fish_config_dir
     set --local fish_plugins_file $__fish_config_dir/fish_plugins
 
