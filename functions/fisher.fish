@@ -7,6 +7,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
 
     set --query fisher_path || set --local fisher_path $__fish_config_dir
     set --local fish_plugins_file $__fish_config_dir/fish_plugins
+    set --local fisher_records_file $__fish_config_dir/fisher_records
 
     set --local segment_regex '[^/@\s]+'
     set --local ref_regex '\S+'
@@ -26,21 +27,19 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
     set --local url_to_plugin string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
     set --local tilde_to_home string replace --regex -- '^~' ~
     set --local home_to_tilde string replace --regex -- '^'(string escape --style=regex -- ~)'/' '~/'
-    set --local to_var string escape --style=var --
 
     set --local functions_of string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1'
     set --local public_of string match --invert -- '_*'
     set --local snippets_of string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
     set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
 
-    if set --erase _fisher_upgraded_to_4_4 && set --query _fisher_plugins
-        for var in (set --names | string match -- '_fisher_https_3A_2F_2F_*_files')
-            if set --universal (string replace -- https_3A_2F_2F_ '' $var) $$var
-                set --erase $var
-            end
-        end
-        set _fisher_plugins (string replace -- https:// '' $_fisher_plugins)
-    end
+    set --local encode string escape --style=url --
+    set --local decode string unescape --style=url --
+    set --local plugin_of string match --regex -- '(?<=plugin=)\S+'
+    set --local commit_of string match --regex -- '(?<=commit=)\S+'
+    set --local files_of string match --all --regex -- '(?<=file=)\S+'
+
+    set --local records (test -e $fisher_records_file && string split \n <$fisher_records_file)
 
     if ! set --query argv[1]
         fisher --help >&2
@@ -71,7 +70,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             echo '       fisher install ~/dotfiles/fish         Install from a local directory'
             echo '       fisher list | fisher remove            Remove every plugin, Fisher included'
         case ls list
-            string match --entire --regex --ignore-case -- "$argv[1]" $_fisher_plugins
+            string match --entire --regex --ignore-case -- "$argv[1]" ($plugin_of $records | $decode)
         case install update remove uninstall
             test $cmd = uninstall && set cmd remove
 
@@ -96,7 +95,8 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                         $url_to_plugin
                 end
             )
-            set --local old_plugins $_fisher_plugins
+            set --local old_records $records
+            set --local old_plugins ($plugin_of $old_records | $decode)
             set --local remove_plugins
             set --local fetch_plugins
             set --local installed_rows
@@ -161,16 +161,15 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 end
             else if test "$cmd" = install
                 for plugin in $given_plugins
-                    set --local plugin_files_var _fisher_($to_var $plugin)_files
-                    set --local plugin_commit_var _fisher_($to_var $plugin)_commit
+                    set --local old_record $old_records[(contains --index -- $plugin $old_plugins)]
                     set --local missing_files
 
-                    for file in ($tilde_to_home $$plugin_files_var)
+                    for file in ($files_of $old_record | $decode | $tilde_to_home)
                         test -e $file || set --append missing_files $file
                     end
 
-                    if contains -- $plugin $old_plugins && ! set --query missing_files[1]
-                        set --local at ' at '$$plugin_commit_var
+                    if set --query old_record[1] && ! set --query missing_files[1]
+                        set --local at ' at '($commit_of $old_record)
                         set --append unchanged_rows "unchanged  $plugin$at (already installed)"
                     else
                         set --append fetch_plugins $plugin
@@ -285,12 +284,12 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             end
 
             for plugin in $pending_plugins
-                set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
-                set --local old_plugin_files_var _fisher_($to_var "$old_plugin")_files
-                set --local old_plugin_files ($tilde_to_home $$old_plugin_files_var)
+                set --local old_index (contains --index -- ($key_of $plugin) $old_plugins_keys)
+                set --local old_plugin $old_plugins[$old_index]
+                set --local old_record $old_records[$old_index]
+                set --local old_plugin_files ($files_of $old_record | $decode | $tilde_to_home)
                 set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
-                set --local old_plugin_commit_var _fisher_($to_var "$old_plugin")_commit
-                set --local old_plugin_commit $$old_plugin_commit_var
+                set --local old_plugin_commit ($commit_of $old_record)
                 set --local source $temp/(contains --index -- $plugin $pending_plugins)
                 set --local source_files $source/{functions,themes,conf.d,completions}/*
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
@@ -311,11 +310,9 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                     if test -e $file && ! contains -- $file $old_plugin_files
                         set --local note
 
-                        for other_plugin in $_fisher_plugins
-                            set --local files_var _fisher_($to_var $other_plugin)_files
-
-                            if contains -- $file ($tilde_to_home $$files_var)
-                                set note " (owned by $other_plugin)"
+                        for other_record in $records
+                            if contains -- $file ($files_of $other_record | $decode | $tilde_to_home)
+                                set note " (owned by "($plugin_of $other_record | $decode)")"
                             end
                         end
 
@@ -379,26 +376,29 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                     command rm -rf $copied_files
                     set --append failed_rows "failed     $plugin: $error" $conflict_rows
                 else if test "$action" = remove
-                    set --erase $old_plugin_files_var $old_plugin_commit_var
-                    set --erase _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)]
+                    set --erase records[(contains --index -- $old_record $records)]
+
+                    if test -z "$records"
+                        command rm -f $fisher_records_file
+                    else
+                        string join \n -- $records >$fisher_records_file
+                    end
+
                     set --local at ' at '$old_plugin_commit
                     set --local note ' ('(string join ', ' $old_plugin_functions)')'
                     set --append removed_rows "removed    $old_plugin$at$note"
                 else if set --query action[1]
-                    set --erase $old_plugin_files_var $old_plugin_commit_var
-                    set --universal _fisher_($to_var $plugin)_files ($home_to_tilde $plugin_files)
-
-                    if set --query plugin_commit[1]
-                        set --universal _fisher_($to_var $plugin)_commit $plugin_commit
-                    end
+                    set --local name ($encode $plugin)
+                    set --local files ($home_to_tilde $plugin_files | $encode)
+                    set --local record (string join ' ' -- plugin=$name commit=$plugin_commit file=$files)
 
                     if test $action = install
-                        set --universal --append _fisher_plugins $plugin
+                        set --append records $record
                         set --local at ' at '$plugin_commit
                         set --local note ' ('(string join ', ' $plugin_functions)')'
                         set --append installed_rows "installed  $plugin$at$note"
                     else
-                        set _fisher_plugins[(contains --index -- $old_plugin $_fisher_plugins)] $plugin
+                        set records[(contains --index -- $old_record $records)] $record
                         set --local changes
 
                         for function in $plugin_functions
@@ -425,6 +425,8 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                         end
                     end
 
+                    string join \n -- $records >$fisher_records_file
+
                     for file in (string match -- '*.fish' $plugin_files)
                         source $file
                         if set --local snippet ($snippets_of $file)
@@ -442,7 +444,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 end
             end
 
-            for plugin in $_fisher_plugins
+            for plugin in ($plugin_of $records | $decode)
                 set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
 
                 if ! set --query index[1]
@@ -458,7 +460,6 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 string join \n -- $fish_plugins >$fish_plugins_file
             end
 
-            set --query _fisher_plugins[1] || set --erase _fisher_plugins
             set --local rows $installed_rows $updated_rows $removed_rows $unchanged_rows $failed_rows
 
             if set --query rows[1]
