@@ -92,6 +92,13 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
         case install update remove uninstall
             test $cmd = uninstall && set cmd remove
 
+            if set --query fisher_running
+                echo "fisher: cannot $cmd while fisher is running" >&2
+                return 2
+            end
+
+            set --local --export fisher_running
+
             if test "$cmd" != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
                     set --append argv (
