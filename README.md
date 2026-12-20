@@ -4,10 +4,7 @@
 
 Fisher installs, updates and removes Fish plugins: functions, completions, key bindings, prompts and themes. It keeps your plugin list in one file, so you can get a new machine shipshape with one command.
 
-- Fits in a single Fish function
-- Adds nothing to your shell's startup time
-- Downloads plugins concurrently
-- Needs no configuration
+Plugins download in parallel, so installs are fast. There's nothing to configure and nothing added to your shell's startup time.
 
 ## Bootstrap
 
@@ -109,7 +106,7 @@ fisher remove jorgebucaran/nvm.fish
 
 ## The `fish_plugins` file
 
-`fish_plugins` lists the plugins you want, and Fisher makes your machine match it. You'll find it in `$__fish_config_dir/fish_plugins`.
+`fish_plugins` lists the plugins you want. You'll find it at `~/.config/fish/fish_plugins`.
 
 Each line is a plugin as you would type it after `fisher install`, with its [version](#pinning-a-version) if it has one. If you pin every plugin to a commit, `fish_plugins` works as a lock file, and Fisher installs the same code on every machine.
 
@@ -142,12 +139,10 @@ installed  PatrickF1/fzf.fish at 6a61369 (fzf_configure_bindings)
 └─ 1 ───┘  └─ 2 ────────────┘ └─ 3 ────┘ └─ 4 ──────────────────┘
 ```
 
-1. What happened: `installed`, `updated`, `removed`, `unchanged` or `failed`. Fisher prints the lines in that order, so failures come last.
+1. The result: `installed`, `updated`, `removed`, `unchanged` or `failed`. Fisher prints the lines in that order, so failures come last.
 2. The plugin.
 3. The commit. Plugins from a local directory have no commit. When the commit changes, an `updated` line shows the commit the plugin came from and the one it went to. To go back, [pin](#pinning-a-version) the plugin to the commit it came from.
-4. The functions you gained or lost, if any. Private functions, whose names start with `_`, are left out. On an `unchanged` line, this part says why nothing changed, like `(already installed)`.
-
-A plugin that didn't change gets no line. A plugin you name in the command always gets a line, even if it's `unchanged`.
+4. The functions you gained or lost, if any. Private functions, whose names start with `_`, are left out.
 
 When a plugin fails, Fisher leaves it as it was and goes on with the others. When a download fails, the `failed` line shows the URL Fisher tried:
 
@@ -278,9 +273,9 @@ end
 
 ### Themes
 
-Fish only looks for themes in `$__fish_config_dir/themes`, and this [cannot be changed yet](https://github.com/fish-shell/fish-shell/issues/9456). If you set [`$fisher_path`](#keep-fisher-in-its-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
+Fish only looks for themes in `~/.config/fish/themes`, and this [cannot be changed yet](https://github.com/fish-shell/fish-shell/issues/9456). If you set [`$fisher_path`](#keep-fisher-in-its-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
 
-To fix this, create a symbolic link. If `$__fish_config_dir/themes` already exists, remove it first.
+To fix this, create a symbolic link. If `~/.config/fish/themes` already exists, remove it first.
 
 ```console
 ln -s $fisher_path/themes $__fish_config_dir/themes
