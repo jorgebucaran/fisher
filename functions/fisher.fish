@@ -8,6 +8,31 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
     set --query fisher_path || set --local fisher_path $__fish_config_dir
     set --local fish_plugins_file $__fish_config_dir/fish_plugins
 
+    set --local segment_regex '[^/@\s]+'
+    set --local ref_regex '\S+'
+    set --local subdirectory_regex "$segment_regex(?:/$segment_regex)*"
+    set --local repository_regex "(?![.~])$segment_regex(?:/$segment_regex)+"
+    set --local name_regex "($repository_regex)(//($subdirectory_regex))?"
+    set --local path_regex '(?:/|\.|~/)(?:.*\S)?'
+    set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
+
+    set --local invalid_of string match --invert --regex -- "^$plugin_regex\z"
+    set --local is_path string match --quiet --regex -- "^$path_regex\z"
+    set --local is_absolute string match --quiet --regex -- '^/'
+    set --local key_of string replace --regex -- "^$plugin_regex\z" '$1\L$2\E$3'
+    status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
+    set --local ref_of string replace --regex -- "^$plugin_regex\z" '$5'
+    set --local parts_of string replace --regex -- "^$plugin_regex\z" '$1\n$2\n$4\n$5'
+    set --local url_to_plugin string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
+    set --local tilde_to_home string replace --regex -- '^~' ~
+    set --local home_to_tilde string replace --regex -- '^'(string escape --style=regex -- ~)'/' '~/'
+    set --local to_var string escape --style=var --
+
+    set --local functions_of string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1'
+    set --local public_of string match --invert -- '_*'
+    set --local snippets_of string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
+    set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
+
     if set --erase _fisher_upgraded_to_4_4 && set --query _fisher_plugins
         for var in (set --names | string match -- '_fisher_https_3A_2F_2F_*_files')
             if set --universal (string replace -- https_3A_2F_2F_ '' $var) $$var
@@ -49,45 +74,6 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             string match --entire --regex --ignore-case -- "$argv[1]" $_fisher_plugins
         case install update remove uninstall
             test $cmd = uninstall && set cmd remove
-
-            set --local segment_regex '[^/@\s]+'
-            set --local ref_regex '\S+'
-            set --local subdirectory_regex "$segment_regex(?:/$segment_regex)*"
-            set --local repository_regex "(?![.~])$segment_regex(?:/$segment_regex)+"
-            set --local name_regex "($repository_regex)(//($subdirectory_regex))?"
-            set --local path_regex '(?:/|\.|~/)(?:.*\S)?'
-            set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
-
-            set --local invalid_of \
-                string match --invert --regex -- "^$plugin_regex\z"
-            set --local is_path \
-                string match --quiet --regex -- "^$path_regex\z"
-            set --local is_absolute \
-                string match --quiet --regex -- '^/'
-            set --local key_of \
-                string replace --regex -- "^$plugin_regex\z" '$1\L$2\E$3'
-            status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
-            set --local ref_of \
-                string replace --regex -- "^$plugin_regex\z" '$5'
-            set --local parts_of \
-                string replace --regex -- "^$plugin_regex\z" '$1\n$2\n$4\n$5'
-            set --local url_to_plugin \
-                string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
-            set --local tilde_to_home \
-                string replace --regex -- '^~' ~
-            set --local home_to_tilde \
-                string replace --regex -- '^'(string escape --style=regex -- ~)'/' '~/'
-            set --local to_var \
-                string escape --style=var --
-
-            set --local functions_of \
-                string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1'
-            set --local public_of \
-                string match --invert -- '_*'
-            set --local snippets_of \
-                string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
-            set --local completions_of \
-                string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
 
             if test "$cmd" != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
