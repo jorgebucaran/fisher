@@ -157,17 +157,15 @@ The lines go to stdout, failures included. If no plugin fails, Fisher exits with
 
 ## Dotfiles
 
-If you keep your Fish configuration in your dotfiles, sync [`fish_plugins`](#the-fish_plugins-file), not the plugins.
+Fisher can always install your plugins again. There is no need to keep them in your dotfiles. If you copy them to another machine, Fisher has no record of installing them there and [refuses to overwrite](#when-a-file-is-in-the-way) them. Fisher keeps that record in `~/.config/fish/fisher_records`. Keep it out of your dotfiles.
 
-Plugins don't belong in version control, because Fisher can always install them again. If you copy them to another machine, Fisher has no record of installing them there and [refuses to overwrite them](#when-a-file-is-in-the-way).
-
-On a new machine, install Fisher and everything in your `fish_plugins` with one command:
+On a new machine, install Fisher and everything in your [`fish_plugins`](#the-fish_plugins-file):
 
 ```console
 curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update
 ```
 
-By default, Fisher installs plugins into `$__fish_config_dir`, in the same directories where your own functions go. To sync your functions but not the plugins, you have two options.
+By default, Fisher installs plugins into your Fish configuration, in the same directories as your own functions. To sync your functions but not the plugins, you have two options.
 
 ### Keep your functions in a plugin
 
@@ -177,9 +175,9 @@ Put your own functions in a directory laid out [like any plugin](#creating-a-plu
 fisher install ~/dotfiles/fish
 ```
 
-The `functions`, `conf.d`, `completions` and `themes` directories of your Fish configuration now hold only what Fisher installed. Leave them out of your dotfiles, and sync `fish_plugins` and `config.fish`.
+The `functions`, `conf.d`, `completions` and `themes` directories of your Fish configuration now hold only what Fisher installed. You only have to sync `fish_plugins` and `config.fish`.
 
-### Keep Fisher in its own directory
+### Keep plugins in their own directory
 
 Add this to your `config.fish` and start a new shell.
 
@@ -196,7 +194,9 @@ end
 
 The first line sets `$fisher_path` to the directory where you want Fisher to install plugins. The rest make Fish load functions, completions and `conf.d` files from there. For theme plugins, see [Themes](#themes).
 
-Your Fish configuration now holds only your own files, and you can sync all of it.
+Your plugins are still in your Fish configuration. Run `fisher update` to move them to `$fisher_path`.
+
+The `functions`, `conf.d` and `completions` directories of your Fish configuration now hold only your own files. You can sync them together with `fish_plugins` and `config.fish`.
 
 ## Using personal access tokens
 
@@ -273,7 +273,7 @@ end
 
 ### Themes
 
-Fish only looks for themes in `~/.config/fish/themes`, and this [cannot be changed yet](https://github.com/fish-shell/fish-shell/issues/9456). If you set [`$fisher_path`](#keep-fisher-in-its-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
+Fish only looks for themes in `~/.config/fish/themes`, and this [cannot be changed yet](https://github.com/fish-shell/fish-shell/issues/9456). If you set [`$fisher_path`](#keep-plugins-in-their-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
 
 To fix this, create a symbolic link. If `~/.config/fish/themes` already exists, remove it first.
 
