@@ -39,6 +39,24 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
     set --local commit_of string match --regex -- '(?<=commit=)\S+'
     set --local files_of string match --all --regex -- '(?<=file=)\S+'
 
+    if set --local fisher_4_vars (set --universal --names | string match --regex -- '^_fisher_(?!plugins$).+')
+        if ! test -e $fisher_records_file
+            for plugin in $_fisher_plugins
+                set --local files_var _fisher_(string escape --style=var -- $plugin)_files
+                set --local name ($url_to_plugin $plugin | $home_to_tilde | $encode)
+                set --local files
+
+                for file in $$files_var
+                    test -e ($tilde_to_home $file) && set --append files ($encode $file)
+                end
+
+                set --query files[1] && string join ' ' -- plugin=$name file=$files
+            end >$fisher_records_file
+        end
+
+        set --erase --universal $fisher_4_vars
+    end
+
     set --local records (test -e $fisher_records_file && string split \n <$fisher_records_file)
 
     if ! set --query argv[1]
