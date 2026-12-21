@@ -2,9 +2,7 @@
 
 > A plugin manager for [Fish](https://fishshell.com), the friendly interactive shell.
 
-Fisher installs, updates and removes Fish plugins: functions, completions, key bindings, prompts and themes. It keeps your plugin list in one file, so you can get a new machine shipshape with one command.
-
-Plugins download in parallel, so installs are fast. There's nothing to configure and nothing added to your shell's startup time.
+Fisher installs, updates and removes Fish plugins: functions, completions, key bindings, prompts and themes. It downloads plugins in parallel and installs them where Fish already looks for them. There's nothing to configure and nothing added to your shell startup time. Fisher keeps your plugin list in a single file, so you can get Fish shipshape on a new machine with one command.
 
 ## Bootstrap
 
@@ -110,7 +108,7 @@ fisher remove jorgebucaran/nvm.fish
 
 Each line is a plugin as you would type it after `fisher install`, with its [version](#pinning-a-version) if it has one. If you pin every plugin to a commit, `fish_plugins` works as a lock file, and Fisher installs the same code on every machine.
 
-Fisher rewrites the file whenever you install or remove a plugin. You can also edit it yourself and run `fisher update`.
+Fisher rewrites the file when you install or remove a plugin. You can also edit it yourself and run `fisher update`.
 
 ```console
 $EDITOR $__fish_config_dir/fish_plugins
@@ -142,7 +140,7 @@ installed  PatrickF1/fzf.fish at 6a61369 (fzf_configure_bindings)
 1. The result: `installed`, `updated`, `removed`, `unchanged` or `failed`. Fisher prints the lines in that order, so failures come last.
 2. The plugin.
 3. The commit. Plugins from a local directory have no commit. When the commit changes, an `updated` line shows the commit the plugin came from and the one it went to. To go back, [pin](#pinning-a-version) the plugin to the commit it came from.
-4. The functions you gained or lost, if any. Private functions, whose names start with `_`, are left out.
+4. The functions you gained or lost. Private functions, whose names start with `_`, are left out.
 
 When a plugin fails, Fisher leaves it as it was and goes on with the others. When a download fails, the `failed` line shows the URL Fisher tried:
 
@@ -153,7 +151,7 @@ failed     PatrickF1/fzf: cannot download https://api.github.com/repos/PatrickF1
 
 [When files are in the way](#when-a-file-is-in-the-way), Fisher lists them under the `failed` line, one file per line.
 
-The lines go to stdout, failures included. If no plugin fails, Fisher exits with status 0. If any plugin fails, Fisher exits with status 1. Fisher checks the command line and `fish_plugins` before it changes anything. If either one has an error, Fisher prints the error to stderr, like `fisher: invalid plugin: 'PatrickF1'`, and exits with status 2.
+The lines go to standard output, failures included. If no plugin fails, Fisher exits with status 0. If any plugin fails, Fisher exits with status 1. If the command line or `fish_plugins` is invalid, Fisher exits with status 2.
 
 ## Dotfiles
 
@@ -165,7 +163,7 @@ On a new machine, install Fisher and everything in your [`fish_plugins`](#the-fi
 curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher update
 ```
 
-By default, Fisher installs plugins into your Fish configuration, in the same directories as your own functions. To sync your functions but not the plugins, you have two options.
+By default, Fisher installs plugins in your Fish configuration, in the same directories as your own functions. To sync your functions but not the plugins, you have two options.
 
 ### Keep your functions in a plugin
 
@@ -273,7 +271,7 @@ end
 
 ### Themes
 
-Fish only looks for themes in `~/.config/fish/themes`, and this [cannot be changed yet](https://github.com/fish-shell/fish-shell/issues/9456). If you set [`$fisher_path`](#keep-plugins-in-their-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
+Fish [only looks for themes](https://github.com/fish-shell/fish-shell/issues/9456) in `~/.config/fish/themes`. If you set [`$fisher_path`](#keep-plugins-in-their-own-directory), Fisher installs themes in `$fisher_path/themes`, where `fish_config` does not find them.
 
 To fix this, create a symbolic link. If `~/.config/fish/themes` already exists, remove it first.
 
