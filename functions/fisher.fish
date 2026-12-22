@@ -47,7 +47,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 set --local files
 
                 for file in $$files_var
-                    test -e ($tilde_to_home $file) && set --append files ($encode $file)
+                    test -e ($tilde_to_home $file) && set --append files ($home_to_tilde $file | $encode)
                 end
 
                 set --query files[1] && string join ' ' -- plugin=$name file=$files
