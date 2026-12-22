@@ -88,7 +88,10 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             echo '       fisher install ~/dotfiles/fish         Install from a local directory'
             echo '       fisher list | fisher remove            Remove every plugin, Fisher included'
         case ls list
-            string match --entire --regex --ignore-case -- "$argv[1]" ($plugin_of $records | $decode)
+            string match \
+                --entire \
+                --regex \
+                --ignore-case -- "$argv[1]" ($plugin_of $records | $decode)
         case install update remove uninstall
             test $cmd = uninstall && set cmd remove
 
@@ -136,8 +139,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             end
 
             if set --local invalid_plugins ($invalid_of $fish_plugins)
-                printf "fisher: invalid plugin in fish_plugins: '%s'\n" \
-                    $invalid_plugins >&2
+                printf "fisher: invalid plugin in fish_plugins: '%s'\n" $invalid_plugins >&2
                 return 2
             end
 
@@ -288,7 +290,8 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                                 command head -c 1024 |
                                 string replace \
                                     --filter \
-                                    --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" >$source.commit
+                                    --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" \
+                                    >$source.commit
                         end
                     else if command test $argv[2] -ef $fisher_path
                         echo "same directory as fisher_path"

@@ -31,8 +31,7 @@ fisher install owner/another
 command publish owner/another functions/new.fish
 fisher update owner/missing owner/another
 @test 'update exits with status 1 if a plugin is not installed' $status -eq 1
-@test 'update still updates the other plugins if a plugin is not installed' \
-    -e functions/new.fish
+@test 'update still updates the other plugins if a plugin is not installed' -e functions/new.fish
 
 @test "update says when you have reached GitHub's rate limit" \
     "$(curl_stub_ratelimit_remaining=0 fisher update owner/another)" = 'failed     owner/another: cannot download https://api.github.com/repos/owner/another/tarball/HEAD (rate limit exceeded)'
@@ -42,7 +41,8 @@ fisher update owner/another
 @test 'update loads the new version right away' "$(another)" = updated
 
 command publish owner/repo@v1 functions/another.fish
-@test 'update fails if another plugin has a file with the same name' "$(fisher update owner/repo)" = "\
+@test 'update fails if another plugin has a file with the same name' \
+    "$(fisher update owner/repo)" = "\
 failed     owner/repo@v1: 1 file would be overwritten
            $__fish_config_dir/functions/another.fish (owned by owner/another)"
 
@@ -59,8 +59,7 @@ $TMPDIR/old-fish --command "
 command publish owner/another functions/locked.fish
 command chmod a-w functions
 fisher update owner/another
-@test "update exits with status 1 if it cannot replace the plugin's files" \
-    $status -eq 1
+@test "update exits with status 1 if it cannot replace the plugin's files" $status -eq 1
 @test "update fails if it cannot replace the plugin's files" \
     "$(fisher update owner/another)" = 'failed     owner/another: cannot remove files'
 command chmod u+w functions

@@ -36,7 +36,8 @@ removed    owner/monorepo//fish at 9ee431e (monorepo)"
 
 printf '%s\n' owner/repo@v2 owner/another owner/MixedCase owner/repo@v1 >fish_plugins
 fisher update
-@test 'update keeps the last line when fish_plugins lists a plugin twice' "$(string collect <fish_plugins)" = "\
+@test 'update keeps the last line when fish_plugins lists a plugin twice' \
+    "$(string collect <fish_plugins)" = "\
 owner/repo@v1
 owner/another
 owner/MixedCase"
@@ -79,5 +80,4 @@ owner/another
 owner/MixedCase"
 
 fisher install owner/empty
-@test 'install exits with status 2 if a line of fish_plugins is not a plugin' \
-    $status -eq 2
+@test 'install exits with status 2 if a line of fish_plugins is not a plugin' $status -eq 2

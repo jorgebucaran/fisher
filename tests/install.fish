@@ -24,12 +24,9 @@ owner/another"
     "$(fisher list '^owner/a')" = owner/another
 
 fisher install gitlab.com/owner/repo codeberg.org/owner/repo git.sr.ht/~owner/repo
-@test 'install gets a plugin from GitLab' \
-    "$(fisher list gitlab)" = gitlab.com/owner/repo
-@test 'install gets a plugin from Codeberg' \
-    "$(fisher list codeberg)" = codeberg.org/owner/repo
-@test 'install gets a plugin from SourceHut' \
-    "$(fisher list sr.ht)" = git.sr.ht/~owner/repo
+@test 'install gets a plugin from GitLab' "$(fisher list gitlab)" = gitlab.com/owner/repo
+@test 'install gets a plugin from Codeberg' "$(fisher list codeberg)" = codeberg.org/owner/repo
+@test 'install gets a plugin from SourceHut' "$(fisher list sr.ht)" = git.sr.ht/~owner/repo
 
 fisher install owner/monorepo//fish
 @test 'install gets a plugin from a subdirectory of a repository' \
@@ -50,8 +47,7 @@ fisher install owner/repo@v1
 @test 'install adds the files that are new in a version' -e completions/repo.fish
 
 fisher install owner/repo@v1
-@test 'install deletes the files a version does not have' \
-    ! -e completions/repo.fish
+@test 'install deletes the files a version does not have' ! -e completions/repo.fish
 
 fisher install owner/repo
 @test 'install without a version unpins a plugin' \
@@ -73,8 +69,7 @@ fisher install </dev/null
 
 for name in owner owner/repo@ owner/repo// '~owner/repo' ''
     fisher install $name
-    @test "install exits with status 2 if a plugin is invalid: \"$name\"" \
-        $status -eq 2
+    @test "install exits with status 2 if a plugin is invalid: \"$name\"" $status -eq 2
 end
 
 fisher install owner/repo@v2 owner
@@ -100,7 +95,8 @@ fisher install owner/missing owner/repo@v1
 @test 'install still installs the other plugins if a repository does not exist' \
     "$(fisher list '^owner/repo')" = owner/repo@v1
 
-@test 'install fails if another plugin has a file with the same name' "$(fisher install other/repo)" = "\
+@test 'install fails if another plugin has a file with the same name' \
+    "$(fisher install other/repo)" = "\
 failed     other/repo: 1 file would be overwritten
            $__fish_config_dir/functions/repo.fish (owned by owner/repo@v1)"
 @test "install leaves the other plugin's file alone" "$(string collect <functions/repo.fish)" = "\
@@ -110,7 +106,8 @@ end"
 
 fisher remove owner/repo
 command touch functions/repo.fish
-@test 'install fails if you have a different file with the same name' "$(fisher install owner/repo)" = "\
+@test 'install fails if you have a different file with the same name' \
+    "$(fisher install owner/repo)" = "\
 failed     owner/repo: 1 file would be overwritten
            $__fish_config_dir/functions/repo.fish"
 
@@ -128,8 +125,7 @@ fisher install owner/nested
 command rm functions/repo.fish
 command chmod a-w conf.d
 fisher install owner/repo
-@test "install exits with status 1 if it cannot write the plugin's files" \
-    $status -eq 1
+@test "install exits with status 1 if it cannot write the plugin's files" $status -eq 1
 @test "install fails if it cannot write the plugin's files" \
     "$(fisher install owner/repo)" = 'failed     owner/repo: cannot copy files'
 command chmod u+w conf.d

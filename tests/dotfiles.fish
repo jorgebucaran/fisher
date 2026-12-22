@@ -48,10 +48,8 @@ command cp -R ~/dotfiles/fish/functions ~/$path
 
 set --global fisher_path ~/.local/share/fisher
 fisher install owner/repo
-@test 'install puts plugin files in $fisher_path' \
-    -e $fisher_path/functions/repo.fish
-@test 'install keeps plugin files out of your Fish configuration' \
-    ! -e functions/repo.fish
+@test 'install puts plugin files in $fisher_path' -e $fisher_path/functions/repo.fish
+@test 'install keeps plugin files out of your Fish configuration' ! -e functions/repo.fish
 
 @test 'install fails if the directory is $fisher_path' \
     "$(fisher install $fisher_path)" = 'failed     ~/.local/share/fisher: same directory as fisher_path'
