@@ -23,3 +23,11 @@ fisher remove owner/repo
 fisher install owner/repo@v1
 @test 'install passes the plugin with its version to the event' \
     $repo_events[-1] = 'install owner/repo@v1'
+
+fisher remove owner/repo
+function repo_install --on-event repo_install
+    set --global output "$(fisher update 2>&1)"
+end
+fisher install owner/repo
+@test 'update fails inside an event handler' \
+    "$output" = 'fisher: cannot update while fisher is running'
