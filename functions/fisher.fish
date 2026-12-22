@@ -1,4 +1,4 @@
-function fisher --argument-names cmd --description 'A plugin manager for Fish'
+function fisher --argument-names command --description 'A plugin manager for Fish'
     switch $version
         case '3.1.*' '3.2.*'
             echo "fisher: unsupported Fish version: '$version' (Fisher needs Fish 3.3 or newer)" >&2
@@ -66,7 +66,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
 
     set --erase argv[1]
 
-    switch "$cmd"
+    switch "$command"
         case -v --version
             echo 'fisher, version 5.0.0'
         case -h --help
@@ -93,16 +93,16 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 --regex \
                 --ignore-case -- "$argv[1]" ($plugin_of $records | $decode)
         case install update remove uninstall
-            test $cmd = uninstall && set cmd remove
+            test $command = uninstall && set command remove
 
             if set --query fisher_running
-                echo "fisher: cannot $cmd while fisher is running" >&2
+                echo "fisher: cannot $command while fisher is running" >&2
                 return 2
             end
 
             set --local --export fisher_running
 
-            if test "$cmd" != update && ! set --query argv[1]
+            if test $command != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
                     set --append argv (
                         string trim -- $stdin | string match --invert -- ''
@@ -110,7 +110,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 end
 
                 if ! set --query argv[1]
-                    echo "fisher: not enough arguments for command: '$cmd'" >&2
+                    echo "fisher: not enough arguments for command: '$command'" >&2
                     return 2
                 end
             end
@@ -149,7 +149,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 return 2
             end
 
-            if test "$cmd" = install && ! set --query old_plugins[1]
+            if test $command = install && ! set --query old_plugins[1]
                 set --prepend given_plugins $fish_plugins
             end
 
@@ -186,7 +186,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                         set --append remove_plugins $plugin
                     end
                 end
-            else if test "$cmd" = install
+            else if test $command = install
                 for plugin in $given_plugins
                     set --local old_record $old_records[(contains --index -- $plugin $old_plugins)]
                     set --local missing_files
@@ -209,7 +209,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                     if ! set --query old_plugin[1] ||
                             ! contains -- ($ref_of $plugin) '' ($ref_of $old_plugin)
                         set --append failed_rows "failed     $plugin: not installed"
-                    else if test "$cmd" = remove
+                    else if test $command = remove
                         set --append remove_plugins $old_plugin
                     else
                         set --append fetch_plugins $old_plugin
@@ -477,7 +477,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
 
                 if ! set --query index[1]
                     set --append fish_plugins $plugin
-                else if test "$cmd" = install && contains -- $plugin $given_plugins
+                else if test $command = install && contains -- $plugin $given_plugins
                     set fish_plugins[$index] $plugin
                 end
             end
@@ -500,7 +500,7 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
                 return 1
             end
         case '*'
-            echo "fisher: unknown command or option: '$cmd' (see fisher -h for usage)" >&2
+            echo "fisher: unknown command or option: '$command' (see fisher -h for usage)" >&2
             return 2
     end
 end
