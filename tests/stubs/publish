@@ -12,5 +12,5 @@ test -d $fixtures || command cp -R (status dirname)/../fixtures $fixtures
 if set --query _flag_remove
     command rm $file
 else
-    string join \n -- $argv[3..-1] >$file
+    string join \n -- $argv[3..] >$file
 end
