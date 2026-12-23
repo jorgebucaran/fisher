@@ -32,13 +32,16 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     set --local snippets_of string match --regex -- '(?<=/conf\.d/)[^/]+(?=\.fish$)'
     set --local completions_of string match --regex -- '(?<=/completions/)[^/]+(?=\.fish$)'
 
+    set --local where string match --entire --regex
+    set --local index_of contains --index --
+    set --local to_line string join ' ' --
     set --local encode string escape --style=url --
     set --local decode string unescape --style=url --
     set --local plugin_of string match --regex -- '(?<=plugin=)\S+'
     set --local commit_of string match --regex -- '(?<=commit=)\S+'
     set --local files_of string match --all --regex -- '(?<=file=)\S+'
 
-    if set --local fisher_4_vars (set --universal --names | string match --regex -- '^_fisher_(?!plugins$).+')
+    if set --local fisher_4_vars (set --universal --names | $where '^_fisher_(?!plugins$)')
         if ! test -e $fisher_records_file
             for plugin in $_fisher_plugins
                 set --local files_var _fisher_(string escape --style=var -- $plugin)_files
@@ -49,7 +52,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     test -e ($tilde_to_home $file) && set --append files ($home_to_tilde $file | $encode)
                 end
 
-                set --query files[1] && string join ' ' -- plugin=$name file=$files
+                set --query files[1] && $to_line plugin=$name file=$files
             end >$fisher_records_file
         end
 
@@ -162,7 +165,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 set --local unique_plugins
 
                 for plugin in $normalized_plugins
-                    if set --local index (contains --index -- ($key_of $plugin) ($key_of $unique_plugins))
+                    if set --local index ($index_of ($key_of $plugin) ($key_of $unique_plugins))
                         set unique_plugins[$index] $plugin
                     else
                         set --append unique_plugins $plugin
@@ -185,7 +188,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 end
             else if test $command = install
                 for plugin in $given_plugins
-                    set --local old_record $old_records[(contains --index -- $plugin $old_plugins)]
+                    set --local old_record $old_records[($index_of $plugin $old_plugins)]
                     set --local missing_files
 
                     for file in ($files_of $old_record | $decode | $tilde_to_home)
@@ -201,7 +204,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 end
             else
                 for plugin in $given_plugins
-                    set --local old_plugin $old_plugins[(contains --index -- ($key_of $plugin) $old_plugins_keys)]
+                    set --local old_plugin $old_plugins[($index_of ($key_of $plugin) $old_plugins_keys)]
 
                     if ! set --query old_plugin[1] ||
                             ! contains -- ($ref_of $plugin) '' ($ref_of $old_plugin)
@@ -230,7 +233,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             end >&2
 
             for plugin in $fetch_plugins
-                set --local source $temp/(contains --index -- $plugin $pending_plugins)
+                set --local source $temp/($index_of $plugin $pending_plugins)
 
                 fisher_path=$fisher_path $fish_path --no-config --command '
                     set source $argv[1]
@@ -309,13 +312,13 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             end
 
             for plugin in $pending_plugins
-                set --local old_index (contains --index -- ($key_of $plugin) $old_plugins_keys)
+                set --local old_index ($index_of ($key_of $plugin) $old_plugins_keys)
                 set --local old_plugin $old_plugins[$old_index]
                 set --local old_record $old_records[$old_index]
                 set --local old_plugin_files ($files_of $old_record | $decode | $tilde_to_home)
                 set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
                 set --local old_plugin_commit ($commit_of $old_record)
-                set --local source $temp/(contains --index -- $plugin $pending_plugins)
+                set --local source $temp/($index_of $plugin $pending_plugins)
                 set --local source_files $source/{functions,themes,conf.d,completions}/*
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
                 set --local plugin_functions ($functions_of $plugin_files | $public_of)
@@ -401,7 +404,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     command rm -rf $copied_files
                     set --append failed_rows "failed     $plugin: $error" $conflict_rows
                 else if test "$action" = remove
-                    set --erase records[(contains --index -- $old_record $records)]
+                    set --erase records[($index_of $old_record $records)]
 
                     if test -z "$records"
                         command rm -f $fisher_records_file
@@ -415,7 +418,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 else if set --query action[1]
                     set --local name ($encode $plugin)
                     set --local files ($home_to_tilde $plugin_files | $encode)
-                    set --local record (string join ' ' -- plugin=$name commit=$plugin_commit file=$files)
+                    set --local record ($to_line plugin=$name commit=$plugin_commit file=$files)
 
                     if test $action = install
                         set --append records $record
@@ -423,7 +426,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         set --local note ' ('(string join ', ' $plugin_functions)')'
                         set --append installed_rows "installed  $plugin$at$note"
                     else
-                        set records[(contains --index -- $old_record $records)] $record
+                        set records[($index_of $old_record $records)] $record
                         set --local changes
 
                         for function in $plugin_functions
@@ -464,13 +467,13 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             command rm -rf $temp
 
             for plugin in $remove_plugins
-                if set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
+                if set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
                     set --erase fish_plugins[$index]
                 end
             end
 
             for plugin in ($plugin_of $records | $decode)
-                set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
+                set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
 
                 if ! set --query index[1]
                     set --append fish_plugins $plugin
