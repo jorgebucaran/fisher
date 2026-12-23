@@ -24,6 +24,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
     set --local ref_of string replace --regex -- "^$plugin_regex\z" '$5'
     set --local parts_of string replace --regex -- "^$plugin_regex\z" '$1\n$2\n$4\n$5'
+    set --local lines_of string match --regex -- '\S(?:.*\S)?'
     set --local url_to_plugin string replace --regex --ignore-case -- '^(?:https://)?(?:github\.com/)?(.)' '$1'
     set --local tilde_to_home string replace --regex -- '^~' ~
     set --local home_to_tilde string replace --regex -- '^'(string escape --style=regex -- ~)'/' '~/'
@@ -104,9 +105,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
             if test $command != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
-                    set --append argv (
-                        string trim -- $stdin | string match --invert -- ''
-                    )
+                    set argv ($lines_of $stdin)
                 end
 
                 if ! set --query argv[1]
@@ -117,11 +116,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
             set --local given_plugins ($url_to_plugin $argv)
             set --local fish_plugins (
-                if test -e $fish_plugins_file
-                    string trim <$fish_plugins_file |
-                        string match --invert -- '' |
-                        $url_to_plugin
-                end
+                test -e $fish_plugins_file && $lines_of <$fish_plugins_file | $url_to_plugin
             )
             set --local old_records $records
             set --local old_plugins ($plugin_of $old_records | $decode)
