@@ -299,10 +299,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     end
                 ' $source ($parts_of ($tilde_to_home $plugin)) >$source.error &
 
-                set --append pids (jobs --last --pid)
+                set --append pids $last_pid
             end
 
-            set --query pids[1] && wait $pids 2>/dev/null
+            set --query pids[1] && wait $pids
 
             if isatty stderr && set --query fetch_plugins[1]
                 echo -n \r\e\[2K >&2
