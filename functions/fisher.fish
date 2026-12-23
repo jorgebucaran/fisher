@@ -29,10 +29,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     set --local tilde_to_home string replace --regex -- '^~' ~
     set --local home_to_tilde string replace --regex -- '^'(string escape --style=regex -- ~)'/' '~/'
 
-    set --local functions_of string replace --filter --regex -- '.+/functions/([^/]+)\.fish$' '$1'
+    set --local functions_of string match --regex -- '(?<=/functions/)[^/]+(?=\.fish$)'
     set --local public_of string match --invert -- '_*'
-    set --local snippets_of string replace --filter --regex -- '.+/conf\.d/([^/]+)\.fish$' '$1'
-    set --local completions_of string replace --filter --regex -- '.+/completions/([^/]+)\.fish$' '$1'
+    set --local snippets_of string match --regex -- '(?<=/conf\.d/)[^/]+(?=\.fish$)'
+    set --local completions_of string match --regex -- '(?<=/completions/)[^/]+(?=\.fish$)'
 
     set --local encode string escape --style=url --
     set --local decode string unescape --style=url --
