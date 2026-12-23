@@ -40,6 +40,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     set --local plugin_of string match --regex -- '(?<=plugin=)\S+'
     set --local commit_of string match --regex -- '(?<=commit=)\S+'
     set --local files_of string match --all --regex -- '(?<=file=)\S+'
+    set --local action_of string match --regex -- '(?<=action=)\S+'
+    set --local source_of string match --regex -- '(?<=source=)\S+'
+    set --local error_of string match --regex -- '(?<=error=)\S+'
+    set --local conflicts_of string match --all --regex -- '(?<=conflict=)\S+'
 
     if set --local fisher_4_vars (set --universal --names | $where '^_fisher_(?!plugins$)')
         if ! test -e $fisher_records_file
@@ -122,13 +126,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             set --local old_records $records
             set --local old_plugins ($plugin_of $old_records | $decode)
             set --local fish_dirs functions themes conf.d completions
-            set --local remove_plugins
-            set --local fetch_plugins
-            set --local installed_rows
-            set --local updated_rows
-            set --local removed_rows
-            set --local unchanged_rows
-            set --local failed_rows
+            set --local results
 
             if set --local invalid_plugins ($invalid_of $given_plugins)
                 printf "fisher: invalid plugin: '%s'\n" $invalid_plugins >&2
@@ -178,63 +176,90 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
             set --local old_plugins_keys ($key_of $old_plugins)
             set --local fish_plugins_keys ($key_of $fish_plugins)
+            set --local temp_dir (command mktemp -d) || return 1
+
+            set --local draft
 
             if ! set --query argv[1]
-                set fetch_plugins $fish_plugins
-
                 for plugin in $old_plugins
                     if ! contains -- ($key_of $plugin) $fish_plugins_keys
-                        set --append remove_plugins $plugin
+                        set --append draft ($to_line action=remove plugin=($encode $plugin))
                     end
+                end
+
+                for plugin in $fish_plugins
+                    set --append draft (
+                        $to_line \
+                            action=fetch \
+                            plugin=($encode $plugin) \
+                            source=($encode $temp_dir)/($index_of $plugin $fish_plugins)
+                    )
                 end
             else if test $command = install
                 for plugin in $given_plugins
                     set --local old_record $old_records[($index_of $plugin $old_plugins)]
-                    set --local missing_files
+                    set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
+                    set --local missing_file
 
-                    for file in ($files_of $old_record | $decode | $tilde_to_home)
-                        test -e $file || set --append missing_files $file
+                    for file in $old_files
+                        if ! test -e $file
+                            set missing_file $file
+                            break
+                        end
                     end
 
-                    if set --query old_record[1] && ! set --query missing_files[1]
-                        set --local at ' at '($commit_of $old_record)
-                        set --append unchanged_rows "unchanged  $plugin$at (already installed)"
+                    if set --query old_files[1] && ! set --query missing_file[1]
+                        set --append draft ($to_line action=keep plugin=($encode $plugin))
                     else
-                        set --append fetch_plugins $plugin
+                        set --append draft (
+                            $to_line \
+                                action=fetch \
+                                plugin=($encode $plugin) \
+                                source=($encode $temp_dir)/($index_of $plugin $given_plugins)
+                        )
                     end
                 end
             else
                 for plugin in $given_plugins
                     set --local old_plugin $old_plugins[($index_of ($key_of $plugin) $old_plugins_keys)]
+                    set --local allowed_refs '' ($ref_of $old_plugin)
 
-                    if ! set --query old_plugin[1] ||
-                            ! contains -- ($ref_of $plugin) '' ($ref_of $old_plugin)
-                        set --append failed_rows "failed     $plugin: not installed"
+                    if ! set --query old_plugin[1] || ! contains -- ($ref_of $plugin) $allowed_refs
+                        set --append draft (
+                            $to_line \
+                                action=fail \
+                                plugin=($encode $plugin) \
+                                error=($encode 'not installed')
+                        )
                     else if test $command = remove
-                        set --append remove_plugins $old_plugin
+                        set --append draft ($to_line action=remove plugin=($encode $old_plugin))
                     else
-                        set --append fetch_plugins $old_plugin
+                        set --append draft (
+                            $to_line \
+                                action=fetch \
+                                plugin=($encode $old_plugin) \
+                                source=($encode $temp_dir)/($index_of $plugin $given_plugins)
+                        )
                     end
                 end
             end
 
+            set --local fetch_steps ($where action=fetch $draft)
             set --local fish_path (status fish-path)
             test -x "$fish_path" || set fish_path fish
-
-            set --local pending_plugins $remove_plugins $fetch_plugins
-            set --local temp (command mktemp -d) || return 1
             set --local pids
 
-            if isatty stderr && set --query fetch_plugins[1]
-                if set --query fetch_plugins[2]
-                    echo -n 'Fetching '(count $fetch_plugins)' plugins'
+            if isatty stderr && set --query fetch_steps[1]
+                if set --query fetch_steps[2]
+                    echo -n 'Fetching '(count $fetch_steps)' plugins'
                 else
                     echo -n 'Fetching 1 plugin'
                 end
             end >&2
 
-            for plugin in $fetch_plugins
-                set --local source $temp/($index_of $plugin $pending_plugins)
+            for step in $fetch_steps
+                set --local source_dir ($source_of $step | $decode)
+                set --local plugin ($plugin_of $step | $decode)
 
                 fisher_path=$fisher_path $fish_path --no-config --command '
                     set source $argv[1]
@@ -301,99 +326,147 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     else
                         echo "no such directory"
                     end
-                ' $source ($parts_of ($tilde_to_home $plugin)) >$source.error &
+                ' $source_dir ($parts_of ($tilde_to_home $plugin)) >$source_dir.error &
 
                 set --append pids $last_pid
             end
 
             set --query pids[1] && wait $pids
 
-            if isatty stderr && set --query fetch_plugins[1]
+            if isatty stderr && set --query fetch_steps[1]
                 echo -n \r\e\[2K >&2
             end
 
-            for plugin in $pending_plugins
-                set --local old_index ($index_of ($key_of $plugin) $old_plugins_keys)
-                set --local old_plugin $old_plugins[$old_index]
-                set --local old_record $old_records[$old_index]
-                set --local old_plugin_files ($files_of $old_record | $decode | $tilde_to_home)
-                set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
-                set --local old_plugin_commit ($commit_of $old_record)
-                set --local source $temp/($index_of $plugin $pending_plugins)
-                set --local source_files $source/$fish_dirs/*
-                set --local plugin_files (string replace -- $source $fisher_path $source_files)
-                set --local plugin_functions ($functions_of $plugin_files | $public_of)
-                set --local plugin_commit (test -e $source.commit && string collect <$source.commit)
+            set --local remove_plugins ($plugin_of ($where action=remove $draft) | $decode)
+
+            set --local plan ($where --invert action=fetch $draft)
+
+            for step in $fetch_steps
+                set --local plugin ($plugin_of $step | $decode)
+                set --local source_dir ($source_of $step | $decode)
+                set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
+                set --local old_plugin ($plugin_of $old_record | $decode)
+                set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
+                set --local source_files $source_dir/$fish_dirs/*
+                set --local files (string replace -- $source_dir $fisher_path $source_files)
+                set --local commit (test -e $source_dir.commit && string collect <$source_dir.commit)
                 set --local changed_files
-                set --local conflict_rows
-                set --local copied_files
-                set --local action
+                set --local conflicts
                 set --local error
 
-                for file in $plugin_files
-                    if ! command --query diff ||
-                            ! command diff -r (string replace -- $fisher_path $source $file) $file &>/dev/null
+                for file in $files
+                    set --local source_file (string replace -- $fisher_path $source_dir $file)
+
+                    if ! command --query diff || ! command diff -r $source_file $file &>/dev/null
                         set --append changed_files $file
                     end
 
-                    if test -e $file && ! contains -- $file $old_plugin_files
-                        set --local note
+                    contains -- $file $old_files && continue
 
-                        for other_record in $records
-                            if contains -- $file ($files_of $other_record | $decode | $tilde_to_home)
-                                set note " (owned by "($plugin_of $other_record | $decode)")"
-                            end
-                        end
+                    set --local record (
+                        string match -- '* file='($home_to_tilde $file | $encode)' *' $old_records' '
+                    )
+                    set --local owner ($plugin_of $record | $decode)
+                    set --local note
 
-                        if set --query note[1] || contains -- $file $changed_files
-                            set --append conflict_rows '           '($home_to_tilde $file)"$note"
+                    for other in $fetch_steps
+                        set --local other_dir ($source_of $other | $decode)
+
+                        if test "$other" != "$step" &&
+                                test -e (string replace -- $fisher_path $other_dir $file)
+                            set note ' (also in '($plugin_of $other | $decode)')'
+                            break
                         end
+                    end
+
+                    if set --query owner[1] && ! contains -- $owner $remove_plugins
+                        set --append conflicts ($home_to_tilde $file)" (owned by $owner)"
+                    else if set --query note[1]
+                        set --append conflicts ($home_to_tilde $file)$note
+                    else if ! set --query owner[1] &&
+                            test -e $file &&
+                            contains -- $file $changed_files
+                        set --append conflicts ($home_to_tilde $file)
                     end
                 end
 
-                if contains -- $plugin $remove_plugins
-                    set action remove
+                if ! set --query files[1]
+                    read error <$source_dir.error || set error 'not a plugin'
+                end
 
-                    for snippet in ($snippets_of $old_plugin_files)
-                        emit {$snippet}_uninstall $old_plugin
-                    end
-                else if ! set --query plugin_files[1]
-                    read error <$source.error || set error 'not a plugin'
-                else if set --query conflict_rows[2]
-                    set error (count $conflict_rows)' files would be overwritten'
-                else if set --query conflict_rows[1]
-                    set error '1 file would be overwritten'
+                if set --query error[1] || set --query conflicts[1]
+                    set --append plan (
+                        $to_line \
+                            action=fail \
+                            plugin=($encode $plugin) \
+                            error=($encode $error) \
+                            conflict=($encode $conflicts)
+                    )
                 else if test "$plugin" = "$old_plugin" &&
                         ! set --query changed_files[1] &&
-                        test "$plugin_files" = "$old_plugin_files"
-                    set --local at ' at '$old_plugin_commit
-
-                    if set --query argv[1]
-                        set --append unchanged_rows "unchanged  $plugin$at (already up to date)"
-                    end
-                else if set --query old_plugin[1]
-                    set action update
+                        test "$files" = "$old_files"
+                    set --append plan ($to_line action=keep plugin=($encode $plugin))
                 else
-                    set action install
+                    set --local action install
+                    set --query old_record[1] && set action update
+
+                    set --append plan (
+                        $to_line \
+                            action=$action \
+                            plugin=($encode $plugin) \
+                            source=($encode $source_dir) \
+                            commit=$commit \
+                            file=($home_to_tilde $files | $encode)
+                    )
+                end
+            end
+
+            set --local stuck_files
+
+            for step in $plan
+                set --local action ($action_of $step)
+
+                if contains -- $action keep fail
+                    set --append results $step
+                    continue
                 end
 
-                if set --query action[1]
-                    functions --erase ($functions_of $old_plugin_files)
+                set --local plugin ($plugin_of $step | $decode)
+                set --local source_dir ($source_of $step | $decode)
+                set --local files ($files_of $step | $decode | $tilde_to_home)
+                set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
+                set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
+                set --local copied_files
+                set --local error
 
-                    for completion in ($completions_of $old_plugin_files)
+                for file in $files
+                    contains -- $file $stuck_files && set error 'cannot copy files'
+                end
+
+                if ! set --query error[1]
+                    if test $action = remove
+                        for snippet in ($snippets_of $old_files)
+                            emit {$snippet}_uninstall $plugin
+                        end
+                    end
+
+                    functions --erase ($functions_of $old_files)
+
+                    for completion in ($completions_of $old_files)
                         complete --erase --command $completion
                     end
 
-                    if ! command rm -rf $old_plugin_files
+                    if ! command rm -rf $old_files
                         set error 'cannot remove files'
-                    else if set --query plugin_files[1]
+                        test $action = remove && set --append stuck_files $old_files
+                    else if set --query files[1]
                         command mkdir -p $fisher_path/$fish_dirs
 
-                        for file in (string replace -- $source/ '' $source_files)
-                            if ! test -e $fisher_path/$file
-                                set --append copied_files $fisher_path/$file
+                        for file in $files
+                            if ! test -e $file
+                                set --append copied_files $file
 
-                                if ! command cp -RL $source/$file $fisher_path/$file
+                                if ! command cp -RL (string replace -- $fisher_path $source_dir $file) $file
                                     set error 'cannot copy files'
                                 end
                             end
@@ -403,9 +476,29 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
                 if set --query error[1]
                     command rm -rf $copied_files
-                    set --append failed_rows "failed     $plugin: $error" $conflict_rows
-                else if test "$action" = remove
-                    set --erase records[($index_of $old_record $records)]
+                    set --append results (
+                        $to_line \
+                            action=fail \
+                            plugin=($encode $plugin) \
+                            error=($encode $error)
+                    )
+                else
+                    if test $action = remove
+                        set --erase records[($index_of $old_record $records)]
+                    else
+                        set --local record (
+                            $to_line \
+                                plugin=($plugin_of $step) \
+                                commit=($commit_of $step) \
+                                file=($files_of $step)
+                        )
+
+                        if test $action = update
+                            set records[($index_of $old_record $records)] $record
+                        else
+                            set --append records $record
+                        end
+                    end
 
                     if test -z "$records"
                         command rm -f $fisher_records_file
@@ -413,61 +506,23 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         string join \n -- $records >$fisher_records_file
                     end
 
-                    set --local at ' at '$old_plugin_commit
-                    set --local note ' ('(string join ', ' $old_plugin_functions)')'
-                    set --append removed_rows "removed    $old_plugin$at$note"
-                else if set --query action[1]
-                    set --local name ($encode $plugin)
-                    set --local files ($home_to_tilde $plugin_files | $encode)
-                    set --local record ($to_line plugin=$name commit=$plugin_commit file=$files)
-
-                    if test $action = install
-                        set --append records $record
-                        set --local at ' at '$plugin_commit
-                        set --local note ' ('(string join ', ' $plugin_functions)')'
-                        set --append installed_rows "installed  $plugin$at$note"
-                    else
-                        set records[($index_of $old_record $records)] $record
-                        set --local changes
-
-                        for function in $plugin_functions
-                            if ! contains -- $function $old_plugin_functions
-                                set --append changes "added $function"
-                            end
-                        end
-
-                        for function in $old_plugin_functions
-                            if ! contains -- $function $plugin_functions
-                                set --append changes "removed $function"
-                            end
-                        end
-
-                        set --local note ' ('(string join ', ' $changes)')'
-
-                        if test "$old_plugin_commit" = "$plugin_commit"
-                            set --local at ' at '$plugin_commit
-                            set --append updated_rows "updated    $plugin$at$note"
-                        else
-                            set --local from ' from '$old_plugin_commit
-                            set --local to ' to '$plugin_commit
-                            set --append updated_rows "updated    $plugin$from$to$note"
-                        end
-                    end
-
-                    string join \n -- $records >$fisher_records_file
-
-                    for file in (string match -- '*.fish' $plugin_files)
-                        source $file
-                        if set --local snippet ($snippets_of $file)
-                            emit {$snippet}_$action $plugin
-                        end
-                    end
+                    set --append results $step
                 end
             end
 
-            command rm -rf $temp
+            for step in ($where 'action=install|action=update' $results)
+                for file in (string match -- '*.fish' ($files_of $step | $decode | $tilde_to_home))
+                    source $file
+                end
+            end
 
-            for plugin in $remove_plugins
+            for step in ($where 'action=install|action=update' $results)
+                for snippet in ($snippets_of ($files_of $step | $decode | $tilde_to_home))
+                    emit {$snippet}_($action_of $step) ($plugin_of $step | $decode)
+                end
+            end
+
+            for plugin in ($plugin_of ($where action=remove $results) | $decode)
                 if set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
                     set --erase fish_plugins[$index]
                 end
@@ -489,15 +544,90 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 string join \n -- $fish_plugins >$fish_plugins_file
             end
 
-            set --local rows $installed_rows $updated_rows $removed_rows $unchanged_rows $failed_rows
+            command rm -rf $temp_dir
 
-            if set --query rows[1]
-                printf '%s\n' $rows
+            set --local actions install update remove keep fail
+            set --local words (string pad --right -- installed updated removed unchanged failed)
+            set --local indent (string repeat --count (math (string length -- $words[1]) + 2) ' ')
+
+            set --local report
+
+            for action in $actions
+                set --local word $words[($index_of $action $actions)]
+
+                for step in ($where action=$action $results)
+                    set --local plugin ($plugin_of $step | $decode)
+                    set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
+                    set --local old_commit ($commit_of $old_record)
+                    set --local old_functions ($functions_of ($files_of $old_record | $decode) | $public_of)
+                    set --local commit ($commit_of $step)
+                    set --local functions ($functions_of ($files_of $step | $decode) | $public_of)
+                    set --local conflicts ($conflicts_of $step | $decode)
+
+                    switch $action
+                        case install
+                            set --local at ' at '$commit
+                            set --local note ' ('(string join ', ' $functions)')'
+                            set --append report "$word  $plugin$at$note"
+                        case update
+                            set --local changes
+
+                            for function in $functions
+                                if ! contains -- $function $old_functions
+                                    set --append changes "added $function"
+                                end
+                            end
+
+                            for function in $old_functions
+                                if ! contains -- $function $functions
+                                    set --append changes "removed $function"
+                                end
+                            end
+
+                            set --local note ' ('(string join ', ' $changes)')'
+
+                            if test "$old_commit" = "$commit"
+                                set --local at ' at '$commit
+                                set --append report "$word  $plugin$at$note"
+                            else
+                                set --local from ' from '$old_commit
+                                set --local to ' to '$commit
+                                set --append report "$word  $plugin$from$to$note"
+                            end
+                        case remove
+                            set --local at ' at '$old_commit
+                            set --local note ' ('(string join ', ' $old_functions)')'
+                            set --append report "$word  $plugin$at$note"
+                        case keep
+                            set --query argv[1] || continue
+                            set --local at ' at '$old_commit
+
+                            if test $command = install
+                                set --append report "$word  $plugin$at (already installed)"
+                            else
+                                set --append report "$word  $plugin$at (already up to date)"
+                            end
+                        case fail
+                            set --local error ($error_of $step | $decode)
+
+                            if set --query conflicts[2]
+                                set error (count $conflicts)' files would be overwritten'
+                            else if set --query conflicts[1]
+                                set error '1 file would be overwritten'
+                            end
+
+                            set --append report "$word  $plugin: $error" $indent$conflicts
+                    end
+                end
+            end
+
+            if set --query report[1]
+                printf '%s\n' $report
             else
                 echo 'Already up to date with fish_plugins'
             end
 
-            if set --query failed_rows[1]
+            if $where --quiet action=fail $results
                 return 1
             end
         case '*'

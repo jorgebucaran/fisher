@@ -26,8 +26,10 @@ fisher install owner/repo@v1
 
 fisher remove owner/repo
 function repo_install --on-event repo_install
+    set --global another (functions another)
     set --global output "$(fisher update 2>&1)"
 end
-fisher install owner/repo
+fisher install owner/repo owner/another
+@test 'install fires events after installing every plugin' -n "$another"
 @test 'update fails inside an event handler' \
     "$output" = 'fisher: cannot update while fisher is running'

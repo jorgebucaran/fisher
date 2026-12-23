@@ -71,6 +71,13 @@ owner/repo@v1
 owner/another
 owner/third"
 
+printf '%s\n' owner/another owner/third other/repo >fish_plugins
+command chmod a-w functions
+@test 'update fails if it cannot remove a plugin that is in the way' "$(fisher update)" = "\
+failed     owner/repo@v1: cannot remove files
+failed     other/repo: cannot copy files"
+command chmod u+w functions
+
 printf '%s\n' owner/repo@v1 owner >fish_plugins
 fisher update
 @test 'update exits with status 2 if a line is not a plugin' $status -eq 2

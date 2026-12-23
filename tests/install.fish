@@ -105,6 +105,13 @@ function repo
 end"
 
 fisher remove owner/repo
+@test 'install fails if two plugins have a file with the same name' \
+    "$(fisher install owner/repo other/repo)" = "\
+failed     owner/repo: 1 file would be overwritten
+           $__fish_config_dir/functions/repo.fish (also in other/repo)
+failed     other/repo: 1 file would be overwritten
+           $__fish_config_dir/functions/repo.fish (also in owner/repo)"
+
 command touch functions/repo.fish
 @test 'install fails if you have a different file with the same name' \
     "$(fisher install owner/repo)" = "\
