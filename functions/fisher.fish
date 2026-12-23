@@ -393,7 +393,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             if ! test -e $fisher_path/$file
                                 set --append copied_files $fisher_path/$file
 
-                                if ! command cp -RLf $source/$file $fisher_path/$file
+                                if ! command cp -RL $source/$file $fisher_path/$file
                                     set error 'cannot copy files'
                                 end
                             end
