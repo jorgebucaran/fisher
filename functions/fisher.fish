@@ -121,6 +121,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             )
             set --local old_records $records
             set --local old_plugins ($plugin_of $old_records | $decode)
+            set --local fish_dirs functions themes conf.d completions
             set --local remove_plugins
             set --local fetch_plugins
             set --local installed_rows
@@ -319,7 +320,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 set --local old_plugin_functions ($functions_of $old_plugin_files | $public_of)
                 set --local old_plugin_commit ($commit_of $old_record)
                 set --local source $temp/($index_of $plugin $pending_plugins)
-                set --local source_files $source/{functions,themes,conf.d,completions}/*
+                set --local source_files $source/$fish_dirs/*
                 set --local plugin_files (string replace -- $source $fisher_path $source_files)
                 set --local plugin_functions ($functions_of $plugin_files | $public_of)
                 set --local plugin_commit (test -e $source.commit && string collect <$source.commit)
@@ -386,7 +387,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     if ! command rm -rf $old_plugin_files
                         set error 'cannot remove files'
                     else if set --query plugin_files[1]
-                        command mkdir -p $fisher_path/{functions,themes,conf.d,completions}
+                        command mkdir -p $fisher_path/$fish_dirs
 
                         for file in (string replace -- $source/ '' $source_files)
                             if ! test -e $fisher_path/$file
