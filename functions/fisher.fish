@@ -18,8 +18,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     set --local plugin_regex "(?:($path_regex)|$name_regex(?:@($ref_regex))?)"
 
     set --local invalid_of string match --invert --regex -- "^$plugin_regex\z"
-    set --local is_path string match --quiet --regex -- "^$path_regex\z"
-    set --local is_absolute string match --quiet --regex -- '^/'
     set --local key_of string replace --regex -- "^$plugin_regex\z" '$1\L$2\E$3'
     status test-feature regex-easyesc || set key_of[-1] '$1\\\\L$2\\\\E$3'
     set --local ref_of string replace --regex -- "^$plugin_regex\z" '$5'
@@ -149,25 +147,29 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             end
 
             for plugins_var in given_plugins fish_plugins
-                set --local normalized_plugins
-
-                for plugin in ($tilde_to_home $$plugins_var)
-                    if $is_path $plugin
-                        if ! $is_absolute $plugin
-                            set plugin $PWD/$plugin
+                set --local normalized_plugins (
+                    for plugin in ($tilde_to_home $$plugins_var)
+                        switch $plugin
+                            case '/*'
+                                builtin realpath --no-symlinks $plugin
+                            case '.*'
+                                builtin realpath --no-symlinks $PWD/$plugin
+                            case '*'
+                                echo $plugin
                         end
-
-                        set plugin (builtin realpath --no-symlinks $plugin)
                     end
+                )
+                set --local unique_plugins
 
-                    if set --local index (contains --index -- ($key_of $plugin) ($key_of $normalized_plugins))
-                        set normalized_plugins[$index] $plugin
+                for plugin in $normalized_plugins
+                    if set --local index (contains --index -- ($key_of $plugin) ($key_of $unique_plugins))
+                        set unique_plugins[$index] $plugin
                     else
-                        set --append normalized_plugins $plugin
+                        set --append unique_plugins $plugin
                     end
                 end
 
-                set $plugins_var ($home_to_tilde $normalized_plugins)
+                set $plugins_var ($home_to_tilde $unique_plugins)
             end
 
             set --local old_plugins_keys ($key_of $old_plugins)
