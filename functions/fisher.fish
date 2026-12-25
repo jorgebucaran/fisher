@@ -83,6 +83,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             echo '       fisher update               Make installed plugins match fish_plugins'
             echo '       fisher remove <plugin>...   Remove installed plugins'
             echo 'Options:'
+            echo '       -n, --dry-run               Show what would change, but do not change anything'
             echo '       -v, --version               Display version'
             echo '       -h, --help                  Display help'
             echo 'Variables:'
@@ -107,6 +108,8 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             end
 
             set --local --export fisher_running
+
+            argparse --name=fisher n/dry-run -- $argv || return 2
 
             if test $command != update && ! set --query argv[1]
                 if ! isatty && read --local --null --delimiter \n --array stdin
@@ -414,133 +417,143 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 end
             )
 
-            set --local stuck_files
+            if set --query _flag_dry_run
+                set results $plan
+            else
+                set --local stuck_files
 
-            for step in $plan
-                set --local action ($action_of $step)
+                for step in $plan
+                    set --local action ($action_of $step)
 
-                if contains -- $action keep fail
-                    set --append results $step
-                    continue
-                end
+                    if contains -- $action keep fail
+                        set --append results $step
+                        continue
+                    end
 
-                set --local plugin ($plugin_of $step | $decode)
-                set --local source_dir ($source_of $step | $decode)
-                set --local files ($files_of $step | $decode | $tilde_to_home)
-                set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
-                set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
-                set --local copied_files
-                set --local error
+                    set --local plugin ($plugin_of $step | $decode)
+                    set --local source_dir ($source_of $step | $decode)
+                    set --local files ($files_of $step | $decode | $tilde_to_home)
+                    set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
+                    set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
+                    set --local copied_files
+                    set --local error
 
-                for file in $files
-                    contains -- $file $stuck_files && set error 'cannot copy files'
-                end
+                    for file in $files
+                        contains -- $file $stuck_files && set error 'cannot copy files'
+                    end
 
-                if ! set --query error[1]
-                    if test $action = remove
-                        for snippet in ($snippets_of $old_files)
-                            emit {$snippet}_uninstall $plugin
+                    if ! set --query error[1]
+                        if test $action = remove
+                            for snippet in ($snippets_of $old_files)
+                                emit {$snippet}_uninstall $plugin
+                            end
                         end
-                    end
 
-                    functions --erase ($functions_of $old_files)
+                        functions --erase ($functions_of $old_files)
 
-                    for completion in ($completions_of $old_files)
-                        complete --erase --command $completion
-                    end
+                        for completion in ($completions_of $old_files)
+                            complete --erase --command $completion
+                        end
 
-                    if ! command rm -rf $old_files
-                        set error 'cannot remove files'
-                        test $action = remove && set --append stuck_files $old_files
-                    else if set --query files[1]
-                        command mkdir -p $fisher_path/$fish_dirs
+                        if ! command rm -rf $old_files
+                            set error 'cannot remove files'
+                            test $action = remove && set --append stuck_files $old_files
+                        else if set --query files[1]
+                            command mkdir -p $fisher_path/$fish_dirs
 
-                        for file in $files
-                            if ! test -e $file
-                                set --append copied_files $file
+                            for file in $files
+                                if ! test -e $file
+                                    set --append copied_files $file
 
-                                if ! command cp -RL (string replace -- $fisher_path $source_dir $file) $file
-                                    set error 'cannot copy files'
+                                    if ! command cp -RL (string replace -- $fisher_path $source_dir $file) $file
+                                        set error 'cannot copy files'
+                                    end
                                 end
                             end
                         end
                     end
-                end
 
-                if set --query error[1]
-                    command rm -rf $copied_files
-                    set --append results (
-                        $to_line \
-                            action=fail \
-                            plugin=($encode $plugin) \
-                            error=($encode $error)
-                    )
-                else
-                    if test $action = remove
-                        set --erase records[($index_of $old_record $records)]
-                    else
-                        set --local record (
+                    if set --query error[1]
+                        command rm -rf $copied_files
+                        set --append results (
                             $to_line \
-                                plugin=($plugin_of $step) \
-                                commit=($commit_of $step) \
-                                file=($files_of $step)
+                                action=fail \
+                                plugin=($encode $plugin) \
+                                error=($encode $error)
                         )
-
-                        if test $action = update
-                            set records[($index_of $old_record $records)] $record
-                        else
-                            set --append records $record
-                        end
-                    end
-
-                    if test -z "$records"
-                        command rm -f $fisher_records_file
                     else
-                        string join \n -- $records >$fisher_records_file
+                        if test $action = remove
+                            set --erase records[($index_of $old_record $records)]
+                        else
+                            set --local record (
+                                $to_line \
+                                    plugin=($plugin_of $step) \
+                                    commit=($commit_of $step) \
+                                    file=($files_of $step)
+                            )
+
+                            if test $action = update
+                                set records[($index_of $old_record $records)] $record
+                            else
+                                set --append records $record
+                            end
+                        end
+
+                        if test -z "$records"
+                            command rm -f $fisher_records_file
+                        else
+                            string join \n -- $records >$fisher_records_file
+                        end
+
+                        set --append results $step
                     end
-
-                    set --append results $step
                 end
-            end
 
-            for step in ($where 'action=install|action=update' $results)
-                for file in (string match -- '*.fish' ($files_of $step | $decode | $tilde_to_home))
-                    source $file
+                for step in ($where 'action=install|action=update' $results)
+                    for file in (string match -- '*.fish' ($files_of $step | $decode | $tilde_to_home))
+                        source $file
+                    end
                 end
-            end
 
-            for step in ($where 'action=install|action=update' $results)
-                for snippet in ($snippets_of ($files_of $step | $decode | $tilde_to_home))
-                    emit {$snippet}_($action_of $step) ($plugin_of $step | $decode)
+                for step in ($where 'action=install|action=update' $results)
+                    for snippet in ($snippets_of ($files_of $step | $decode | $tilde_to_home))
+                        emit {$snippet}_($action_of $step) ($plugin_of $step | $decode)
+                    end
                 end
-            end
 
-            for plugin in ($plugin_of ($where action=remove $results) | $decode)
-                if set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
-                    set --erase fish_plugins[$index]
+                for plugin in ($plugin_of ($where action=remove $results) | $decode)
+                    if set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
+                        set --erase fish_plugins[$index]
+                    end
                 end
-            end
 
-            for plugin in ($plugin_of $records | $decode)
-                set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
+                for plugin in ($plugin_of $records | $decode)
+                    set --local index ($index_of ($key_of $plugin) ($key_of $fish_plugins))
 
-                if ! set --query index[1]
-                    set --append fish_plugins $plugin
-                else if test $command = install && contains -- $plugin $given_plugins
-                    set fish_plugins[$index] $plugin
+                    if ! set --query index[1]
+                        set --append fish_plugins $plugin
+                    else if test $command = install && contains -- $plugin $given_plugins
+                        set fish_plugins[$index] $plugin
+                    end
                 end
-            end
 
-            if test -z "$fish_plugins" && ! test -L $fish_plugins_file
-                command rm -f $fish_plugins_file
-            else
-                string join \n -- $fish_plugins >$fish_plugins_file
+                if test -z "$fish_plugins" && ! test -L $fish_plugins_file
+                    command rm -f $fish_plugins_file
+                else
+                    string join \n -- $fish_plugins >$fish_plugins_file
+                end
             end
 
             command rm -rf $temp_dir
 
             set --local actions install update remove keep fail
-            set --local words (string pad --right -- installed updated removed unchanged failed)
+            set --local words (
+                if set --query _flag_dry_run
+                    string pad --right -- 'would install' 'would update' 'would remove' unchanged 'would fail'
+                else
+                    string pad --right -- installed updated removed unchanged failed
+                end
+            )
             set --local indent (string repeat --count (math (string length -- $words[1]) + 2) ' ')
 
             set --local report (

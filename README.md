@@ -94,6 +94,17 @@ fisher update jorgebucaran/fisher
 
 To update every plugin in your [`fish_plugins`](#the-fish_plugins-file) file, run `fisher update` with no arguments.
 
+To see what an update would do, add `--dry-run`. Fisher prints what it would install, update or remove, but does not change anything.
+
+```console
+$ fisher update --dry-run
+would update   PatrickF1/fzf.fish from 6a61369 to 8d05e94
+```
+
+To review the new code before you update, [compare the two commits](https://github.com/PatrickF1/fzf.fish/compare/6a61369...8d05e94).
+
+`--dry-run` works with `install` and `remove` too.
+
 ### Removing plugins
 
 ```console
