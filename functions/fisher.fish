@@ -128,7 +128,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             )
             set --local old_records $records
             set --local old_plugins ($plugin_of $old_records | $decode)
-            set --local fish_dirs functions themes conf.d completions
             set --local results
 
             if set --local invalid_plugins ($invalid_of $given_plugins)
@@ -179,7 +178,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
             set --local old_plugins_keys ($key_of $old_plugins)
             set --local fish_plugins_keys ($key_of $fish_plugins)
-            set --local temp_dir (command mktemp -d) || return 1
 
             set --local draft (
                 switch ($to_line $command $argv)
@@ -199,10 +197,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             if set --query old_files[1] && ! set --query missing_file[1]
                                 $to_line action=keep plugin=($encode $plugin)
                             else
-                                $to_line \
-                                    action=fetch \
-                                    plugin=($encode $plugin) \
-                                    source=($encode $temp_dir)/($index_of $plugin $given_plugins)
+                                $to_line action=fetch plugin=($encode $plugin)
                             end
                         end
                     case 'update *' 'remove *'
@@ -218,10 +213,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             else if test $command = remove
                                 $to_line action=remove plugin=($encode $old_plugin)
                             else
-                                $to_line \
-                                    action=fetch \
-                                    plugin=($encode $old_plugin) \
-                                    source=($encode $temp_dir)/($index_of $plugin $given_plugins)
+                                $to_line action=fetch plugin=($encode $old_plugin)
                             end
                         end
                     case update
@@ -232,124 +224,151 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         end
 
                         for plugin in $fish_plugins
-                            $to_line \
-                                action=fetch \
-                                plugin=($encode $plugin) \
-                                source=($encode $temp_dir)/($index_of $plugin $fish_plugins)
+                            $to_line action=fetch plugin=($encode $plugin)
                         end
                 end
             )
 
-            set --local fetch_steps ($where action=fetch $draft)
-            set --local fish_path (status fish-path)
-            test -x "$fish_path" || set fish_path fish
-            set --local pids
+            set --local temp_dir (command mktemp -d) || return 1
+            set --local fish_dirs functions themes conf.d completions
 
-            if isatty stderr && set --query fetch_steps[1]
-                if set --query fetch_steps[2]
-                    echo -n 'Fetching '(count $fetch_steps)' plugins'
-                else
-                    echo -n 'Fetching 1 plugin'
-                end
-            end >&2
-
-            for step in $fetch_steps
-                set --local source_dir ($source_of $step | $decode)
-                set --local plugin ($plugin_of $step | $decode)
-
-                fisher_path=$fisher_path $fish_path --no-config --command '
-                    set source $argv[1]
-
-                    if test -n "$argv[3]"
-                        set repo $argv[3]
-                        set subdir $argv[4]
-                        set ref $argv[5]
+            set --local new_records (
+                set --local plugins ($plugin_of ($where action=fetch $draft) | $decode)
+                set --local urls (
+                    for plugin in $plugins
+                        $parts_of $plugin | read --local --line path repo subdir ref
                         test -n "$ref" || set ref HEAD
 
-                        if set path (string replace --regex --ignore-case -- "^gitlab\.com/" "" $repo)
-                            set name (string split -- / $path)[-1]
-                            set url https://gitlab.com/$path/-/archive/$ref/$name-$ref.tar.gz
-                        else if string match --quiet -- "*/*/*" $repo
-                            set url https://$repo/archive/$ref.tar.gz
+                        if set --local project (string replace --regex --ignore-case -- '^gitlab\.com/' '' $repo)
+                            set --local name (string split -- / $project)[-1]
+                            echo https://gitlab.com/$project/-/archive/$ref/$name-$ref.tar.gz
+                        else if string match --quiet -- '*/*/*' $repo
+                            echo https://$repo/archive/$ref.tar.gz
+                        else if test -n "$repo"
+                            echo https://api.github.com/repos/$repo/tarball/$ref
                         else
-                            set url https://api.github.com/repos/$repo/tarball/$ref
+                            echo
                         end
+                    end
+                )
+                set --local pids
 
+                for plugin in $plugins
+                    set --local index ($index_of $plugin $plugins)
+                    set --local source $temp_dir/$index
+                    set --local url $urls[$index]
+                    test -n "$url" || continue
+
+                    command curl \
+                        --disable \
+                        --location \
+                        --netrc-optional \
+                        --silent \
+                        --dump-header $source.headers \
+                        --output $source.tgz \
+                        --write-out '%{http_code}\n%{errormsg}' $url \
+                        >$source.result 2>/dev/null &
+
+                    set --append pids $last_pid
+                end
+
+                if isatty stderr && set --query pids[1]
+                    if set --query pids[2]
+                        echo -n 'Fetching '(count $pids)' plugins'
+                    else
+                        echo -n 'Fetching 1 plugin'
+                    end
+                end >&2
+
+                set --query pids[1] && wait $pids
+
+                if isatty stderr && set --query pids[1]
+                    echo -n \r\e\[2K >&2
+                end
+
+                for plugin in $plugins
+                    set --local index ($index_of $plugin $plugins)
+                    set --local source $temp_dir/$index
+                    set --local url $urls[$index]
+                    set --local commit
+                    set --local error
+
+                    $parts_of ($tilde_to_home $plugin) | read --local --line path repo subdir ref
+
+                    if test -n "$path"
+                        if command test $path -ef $fisher_path
+                            set error 'same directory as fisher_path'
+                        else if test -d $path
+                            command ln -s $path $source
+                        else
+                            set error 'no such directory'
+                        end
+                    else
+                        read --local --line http_code curl_error <$source.result
                         command mkdir $source.tmp
 
-                        command curl \
-                            --disable \
-                            --location \
-                            --netrc-optional \
-                            --silent \
-                            --dump-header $source.headers \
-                            --output $source.tgz \
-                            --write-out "%{http_code}\n%{errormsg}" $url 2>/dev/null |
-                            read --line http_code curl_error
-                        set curl_status $pipestatus[1]
-
-                        if contains -- $http_code 403 429 &&
+                        if contains -- "$http_code" 403 429 &&
                                 string match \
                                     --quiet \
-                                    --ignore-case -- "x-ratelimit-remaining: 0*" <$source.headers
-                            echo "cannot download $url (rate limit exceeded)"
+                                    --ignore-case -- 'x-ratelimit-remaining: 0*' \
+                                    <$source.headers
+                            set error "cannot download $url (rate limit exceeded)"
                         else if test -n "$http_code" && test $http_code -ge 400
-                            echo "cannot download $url (HTTP $http_code)"
-                        else if test $curl_status -ne 0
-                            echo "cannot download $url ($curl_error)"
+                            set error "cannot download $url (HTTP $http_code)"
+                        else if test "$http_code" != 200 || test -n "$curl_error"
+                            set error "cannot download $url ($curl_error)"
                         else if ! command tar \
                                 --extract \
                                 --gzip \
                                 --strip-components=1 \
                                 --directory $source.tmp \
                                 --file $source.tgz 2>/dev/null
-                            echo "cannot extract $url"
+                            set error "cannot extract $url"
                         else if ! test -d $source.tmp/$subdir
-                            echo "no such directory"
+                            set error 'no such directory'
                         else
                             command ln -s $source.tmp/$subdir $source
-                            command gzip -dc $source.tgz |
-                                command head -c 1024 |
-                                string replace \
-                                    --filter \
-                                    --regex -- "^pax_global_header.*comment=([0-9a-f]{7}).*" "\$1" \
-                                    >$source.commit
+                            set commit (
+                                command gzip -dc $source.tgz |
+                                    command head -c 1024 |
+                                    string replace \
+                                        --filter \
+                                        --regex -- '^pax_global_header.*comment=([0-9a-f]{7}).*' '$1'
+                            )
                         end
-                    else if command test $argv[2] -ef $fisher_path
-                        echo "same directory as fisher_path"
-                    else if test -d $argv[2]
-                        command ln -s $argv[2] $source
-                    else
-                        echo "no such directory"
                     end
-                ' $source_dir ($parts_of ($tilde_to_home $plugin)) >$source_dir.error &
 
-                set --append pids $last_pid
-            end
+                    set --local source_files $source/$fish_dirs/*
 
-            set --query pids[1] && wait $pids
-
-            if isatty stderr && set --query fetch_steps[1]
-                echo -n \r\e\[2K >&2
-            end
-
-            set --local remove_plugins ($plugin_of ($where action=remove $draft) | $decode)
+                    $to_line \
+                        plugin=($encode $plugin) \
+                        source=($encode $source) \
+                        commit=$commit \
+                        error=($encode $error) \
+                        file=(string replace -- $source/ '' $source_files | $encode)
+                end
+            )
 
             set --local plan (
+                set --local remove_plugins ($plugin_of ($where action=remove $draft) | $decode)
+
                 $where --invert action=fetch $draft
 
-                for step in $fetch_steps
-                    set --local plugin ($plugin_of $step | $decode)
-                    set --local source_dir ($source_of $step | $decode)
+                for new_record in $new_records
+                    set --local plugin ($plugin_of $new_record | $decode)
+                    set --local source ($source_of $new_record | $decode)
                     set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
                     set --local old_plugin ($plugin_of $old_record | $decode)
                     set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
-                    set --local source_files $source_dir/$fish_dirs/*
-                    set --local files (string replace -- $source_dir $fisher_path $source_files)
-                    set --local commit (test -e $source_dir.commit && string collect <$source_dir.commit)
+                    set --local files $fisher_path/($files_of $new_record | $decode)
+                    set --local error (
+                        if ! set --query files[1]
+                            $error_of $new_record | $decode || echo 'not a plugin'
+                        end
+                    )
                     set --local changed_files (
                         for file in $files
-                            set --local source_file (string replace -- $fisher_path $source_dir $file)
+                            set --local source_file (string replace -- $fisher_path $source $file)
 
                             if ! command --query diff || ! command diff -r $source_file $file &>/dev/null
                                 echo $file
@@ -365,10 +384,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             )
                             set --local owner ($plugin_of $record | $decode)
                             set --local note (
-                                for other in $fetch_steps
+                                for other in $new_records
                                     set --local other_dir ($source_of $other | $decode)
 
-                                    if test "$other" != "$step" &&
+                                    if test "$other" != "$new_record" &&
                                             test -e (string replace -- $fisher_path $other_dir $file)
                                         echo ' (also in '($plugin_of $other | $decode)')'
                                         break
@@ -385,11 +404,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                     contains -- $file $changed_files
                                 $home_to_tilde $file
                             end
-                        end
-                    )
-                    set --local error (
-                        if ! set --query files[1]
-                            $lines_of <$source_dir.error || echo 'not a plugin'
                         end
                     )
 
@@ -410,8 +424,8 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         $to_line \
                             action=$action \
                             plugin=($encode $plugin) \
-                            source=($encode $source_dir) \
-                            commit=$commit \
+                            source=($encode $source) \
+                            commit=($commit_of $new_record) \
                             file=($home_to_tilde $files | $encode)
                     end
                 end
@@ -431,7 +445,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                     end
 
                     set --local plugin ($plugin_of $step | $decode)
-                    set --local source_dir ($source_of $step | $decode)
+                    set --local source ($source_of $step | $decode)
                     set --local files ($files_of $step | $decode | $tilde_to_home)
                     set --local old_record $old_records[($index_of ($key_of $plugin) $old_plugins_keys)]
                     set --local old_files ($files_of $old_record | $decode | $tilde_to_home)
@@ -465,7 +479,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 if ! test -e $file
                                     set --append copied_files $file
 
-                                    if ! command cp -RL (string replace -- $fisher_path $source_dir $file) $file
+                                    if ! command cp -RL (string replace -- $fisher_path $source $file) $file
                                         set error 'cannot copy files'
                                     end
                                 end
