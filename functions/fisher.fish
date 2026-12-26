@@ -41,6 +41,8 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
 
     if set --local fisher_4_vars (set --universal --names | string match --regex -- '^_fisher_(?!plugins$).+')
         if ! test -e $fisher_records_file
+            echo -n >>$fisher_records_file || return 1
+
             for plugin in $_fisher_plugins
                 set --local files_var _fisher_(string escape --style=var -- $plugin)_files
                 set --local name ($url_to_plugin $plugin | $home_to_tilde | $encode)
@@ -219,6 +221,12 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             test -x "$fish_path" || set fish_path fish
 
             set --local pending_plugins $remove_plugins $fetch_plugins
+
+            if set --query pending_plugins[1]
+                # Change nothing if fisher_records cannot be written
+                echo -n >>$fisher_records_file || return 1
+            end
+
             set --local temp (command mktemp -d) || return 1
             set --local pids
 
@@ -462,6 +470,10 @@ function fisher --argument-names cmd --description 'A plugin manager for Fish'
             end
 
             command rm -rf $temp
+
+            if ! test -s $fisher_records_file && ! test -L $fisher_records_file
+                command rm -f $fisher_records_file
+            end
 
             for plugin in $remove_plugins
                 if set --local index (contains --index -- ($key_of $plugin) ($key_of $fish_plugins))
