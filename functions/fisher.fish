@@ -473,6 +473,12 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             set --local results $plan
 
             if not set --query _flag_dry_run
+                for step in ($where action=remove $plan)
+                    for snippet in ($files_of $step | $decode | $snippets_of)
+                        emit {$snippet}_uninstall ($plugin_of $step | $decode)
+                    end
+                end
+
                 set results (
                     set --local stuck_steps
 
@@ -482,10 +488,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         switch ($action_of $step)
                             case remove
                                 set --local files ($files_of $step | $decode | $tilde_to_home)
-
-                                for snippet in ($files_of $step | $decode | $snippets_of)
-                                    emit {$snippet}_uninstall ($plugin_of $step | $decode)
-                                end
 
                                 if not command rm -rf $files
                                     set error 'cannot remove files'
