@@ -1,6 +1,15 @@
 set --prepend PATH (status dirname)/stubs
 cd $__fish_config_dir
 
+fisher install owner/missing
+@test 'install leaves no fisher_records if nothing was installed' ! -e fisher_records
+
+command touch ~/records
+command ln -s ~/records fisher_records
+fisher install owner/missing
+@test 'install keeps fisher_records if it is a link' -L fisher_records
+command rm fisher_records
+
 @test 'install shows the plugin, its commit and its functions' \
     "$(fisher install owner/repo)" = 'installed  owner/repo at 8434e1c (repo)'
 
@@ -9,6 +18,15 @@ cd $__fish_config_dir
 
 @test 'install does nothing if the plugin is already installed' \
     "$(fisher install owner/repo)" = 'unchanged  owner/repo at 8434e1c (already installed)'
+
+command chmod a-w fisher_records
+fisher install owner/another
+@test 'install exits with status 1 if it cannot write fisher_records' $status -eq 1
+@test "install copies none of the plugin's files if it cannot write fisher_records" \
+    ! -e functions/another.fish
+@test 'install does not add a line if it cannot write fisher_records' \
+    "$(string collect <fish_plugins)" = owner/repo
+command chmod u+w fisher_records
 
 command rm functions/repo.fish
 fisher install owner/repo
