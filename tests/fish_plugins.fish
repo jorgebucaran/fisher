@@ -75,7 +75,9 @@ printf '%s\n' owner/another owner/third other/repo >fish_plugins
 command chmod a-w functions
 @test 'update fails if it cannot remove a plugin that is in the way' "$(fisher update)" = "\
 failed     owner/repo@v1: cannot remove files
-failed     other/repo: cannot copy files"
+           $__fish_config_dir/functions/repo.fish (Permission denied)
+failed     other/repo: cannot copy files
+           $__fish_config_dir/functions/repo.fish (owned by owner/repo@v1)"
 command chmod u+w functions
 
 printf '%s\n' owner/repo@v1 owner >fish_plugins

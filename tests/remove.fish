@@ -44,8 +44,9 @@ fisher install owner/repo
 command chmod a-w functions
 fisher remove owner/repo
 @test "remove exits with status 1 if it cannot delete the plugin's files" $status -eq 1
-@test "remove fails if it cannot delete the plugin's files" \
-    "$(fisher remove owner/repo)" = 'failed     owner/repo: cannot remove files'
+@test "remove fails if it cannot delete the plugin's files" "$(fisher remove owner/repo)" = "\
+failed     owner/repo: cannot remove files
+           $__fish_config_dir/functions/repo.fish (Permission denied)"
 command chmod u+w functions
 @test "remove keeps the plugin if it cannot delete the plugin's files" \
     "$(fisher list)" = owner/repo

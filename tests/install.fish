@@ -133,8 +133,9 @@ command rm functions/repo.fish
 command chmod a-w conf.d
 fisher install owner/repo
 @test "install exits with status 1 if it cannot write the plugin's files" $status -eq 1
-@test "install fails if it cannot write the plugin's files" \
-    "$(fisher install owner/repo)" = 'failed     owner/repo: cannot copy files'
+@test "install fails if it cannot write the plugin's files" "$(fisher install owner/repo)" = "\
+failed     owner/repo: cannot copy files
+           $__fish_config_dir/conf.d/repo.fish (Permission denied)"
 command chmod u+w conf.d
 @test "install does not add the plugin if it cannot write the plugin's files" \
     -z "$(fisher list '^owner/repo')"

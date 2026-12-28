@@ -53,3 +53,10 @@ fisher install owner/repo
 
 @test 'install fails if the directory is $fisher_path' \
     "$(fisher install $fisher_path)" = 'failed     ~/.local/share/fisher: same directory as fisher_path'
+
+command chmod a-w ~/.local/share
+set fisher_path ~/.local/share/plugins
+@test 'install fails if it cannot create $fisher_path' "$(fisher install owner/another)" = "\
+failed     owner/another: cannot create directories
+           ~/.local/share/plugins (Permission denied)"
+command chmod u+w ~/.local/share

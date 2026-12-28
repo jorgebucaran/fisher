@@ -481,6 +481,8 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
                 set results (
                     set --local stuck_steps
+                    set --local failure_of string replace \
+                        --regex -- ".*?(?<file>/.+?)'?: (?<reason>.+)" '$file ($reason)'
 
                     for step in $plan
                         set --local error
@@ -489,8 +491,8 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             case remove
                                 set --local files ($files_of $step | $decode | $tilde_to_home)
 
-                                if not command rm -rf $files
-                                    set error 'cannot remove files'
+                                if not set --local output (command rm -rf $files 2>&1)
+                                    set error 'cannot remove files' ($failure_of $output | $home_to_tilde)
                                     set --append stuck_steps $step
                                 end
                             case add change
@@ -498,16 +500,23 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 set --local old_files ($old_files_of $step | $decode | $tilde_to_home)
                                 set --local files ($files_of $step | $decode | $tilde_to_home)
                                 set --local conflicts (
-                                    for file in ($files_of $stuck_steps)
-                                        contains -- $file ($files_of $step)
-                                        and echo $file
+                                    for stuck_step in $stuck_steps
+                                        set --local owner ($plugin_of $stuck_step | $decode)
+
+                                        for file in ($files_of $stuck_step)
+                                            contains -- $file ($files_of $step)
+                                            and echo ($decode $file)" (owned by $owner)"
+                                        end
                                     end
                                 )
 
                                 if set --query conflicts[1]
-                                    set error 'cannot copy files'
-                                else if not command rm -rf $old_files
-                                    set error 'cannot remove files'
+                                    set error 'cannot copy files' $conflicts
+                                else if not set --local output (command rm -rf $old_files 2>&1)
+                                    set error 'cannot remove files' ($failure_of $output | $home_to_tilde)
+                                else if not set --local output (command mkdir -p $fisher_path 2>&1)
+                                    or not set --local output (command mkdir -p $fisher_path/$fish_dirs 2>&1)
+                                    set error 'cannot create directories' ($failure_of $output | $home_to_tilde)
                                 else
                                     set --local new_files (
                                         for file in $files
@@ -515,16 +524,16 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                             or echo $file
                                         end
                                     )
+                                    set --local failures (
+                                        for file in $new_files
+                                            command cp -RL ($fisher_path_to $source $file) $file
+                                        end 2>&1 | $failure_of | $home_to_tilde
+                                    )
 
-                                    command mkdir -p $fisher_path/$fish_dirs
-
-                                    for file in $new_files
-                                        command cp -RL ($fisher_path_to $source $file) $file
-                                        or set error 'cannot copy files'
+                                    if set --query failures[1]
+                                        command rm -rf $new_files
+                                        set error 'cannot copy files' $failures
                                     end
-
-                                    set --query error[1]
-                                    and command rm -rf $new_files
                                 end
                         end
 

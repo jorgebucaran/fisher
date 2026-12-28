@@ -61,5 +61,8 @@ command chmod a-w functions
 fisher update owner/another
 @test "update exits with status 1 if it cannot replace the plugin's files" $status -eq 1
 @test "update fails if it cannot replace the plugin's files" \
-    "$(fisher update owner/another)" = 'failed     owner/another: cannot remove files'
+    "$(fisher update owner/another)" = "\
+failed     owner/another: cannot remove files
+           $__fish_config_dir/functions/another.fish (Permission denied)
+           $__fish_config_dir/functions/new.fish (Permission denied)"
 command chmod u+w functions
