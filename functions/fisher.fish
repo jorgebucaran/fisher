@@ -124,17 +124,11 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             argparse --name=fisher n/dry-run -- $argv
             or return 2
 
-            if test $command != update
+            if contains -- $command install remove
                 and not set --query argv[1]
-                if not isatty
-                    and read --local --null --delimiter \n --array stdin
-                    set argv ($lines_of $stdin)
-                end
-
-                if not set --query argv[1]
-                    echo "fisher: not enough arguments for command: '$command'" >&2
-                    return 2
-                end
+                and not isatty
+                read --local --null --delimiter \n --array stdin
+                set argv ($lines_of $stdin)
             end
 
             set --local given_plugins ($url_to_plugin $argv)
@@ -144,21 +138,22 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             )
             set --local old_records $records
             set --local old_plugins ($plugin_of $old_records | $decode)
+            set --local usage_error (
+                if contains -- $command install remove
+                    and not set --query argv[1]
+                    echo "not enough arguments for command: '$command'"
+                else if set --local invalid_plugins ($invalid_of $given_plugins)
+                    printf "invalid plugin: '%s'\n" $invalid_plugins
+                else if set --local invalid_plugins ($invalid_of $fish_plugins)
+                    printf "invalid plugin in fish_plugins: '%s'\n" $invalid_plugins
+                else if not set --query argv[1]
+                    and not test -e $fish_plugins_file
+                    printf "cannot update, file not found: '%s'\n" ($home_to_tilde $fish_plugins_file)
+                end
+            )
 
-            if set --local invalid_plugins ($invalid_of $given_plugins)
-                printf "fisher: invalid plugin: '%s'\n" $invalid_plugins >&2
-                return 2
-            end
-
-            if set --local invalid_plugins ($invalid_of $fish_plugins)
-                printf "fisher: invalid plugin in fish_plugins: '%s'\n" $invalid_plugins >&2
-                return 2
-            end
-
-            if not set --query argv[1]
-                and not test -e $fish_plugins_file
-                printf "fisher: cannot update, file not found: '%s'\n" \
-                    ($home_to_tilde $fish_plugins_file) >&2
+            if set --query usage_error[1]
+                printf 'fisher: %s\n' $usage_error >&2
                 return 2
             end
 
