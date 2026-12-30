@@ -40,6 +40,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
     set --local completions_of string match --regex -- '(?<=/completions/)[^/]+(?=\.fish$)'
     set --local scripts_of string match -- '*.fish'
 
+    set --local from string join \n --
     set --local where string match --entire --regex
     set --local index_of contains --index --
     set --local to_line string join ' ' --
@@ -246,7 +247,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             or return 1
 
             set --local manifest (
-                set --local plugins ($plugin_of ($where action=fetch $draft) | $decode)
+                set --local plugins ($from $draft | $where action=fetch | $plugin_of | $decode)
                 set --local urls (
                     for plugin in $plugins
                         $parts_of $plugin | read --local --line path repo subdir ref
@@ -378,9 +379,9 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 end
             )
             set --local plan (
-                $where --invert action=fetch $draft
+                $from $draft | $where --invert action=fetch
 
-                set --local outbound_steps ($where action=remove $draft)
+                set --local outbound_steps ($from $draft | $where action=remove)
 
                 for record in $manifest
                     set --local plugin ($plugin_of $record | $decode)
@@ -471,7 +472,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             set --local results $plan
 
             if not set --query _flag_dry_run
-                for step in ($where action=remove $plan)
+                for step in ($from $plan | $where action=remove)
                     for snippet in ($files_of $step | $decode | $snippets_of)
                         emit {$snippet}_uninstall ($plugin_of $step | $decode)
                     end
@@ -558,7 +559,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         end
                     end
 
-                    $record_of ($where action=add $results)
+                    $from $results | $where action=add | $record_of
                 )
 
                 set --local fish_plugins (
@@ -594,10 +595,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 end
 
                 set --local old_files (
-                    $files_of ($where action=remove $results) | $decode
+                    $from $results | $where action=remove | $files_of | $decode
                     $old_files_of $results | $decode
                 )
-                set --local inbound_steps ($where 'action=add|action=change' $results)
+                set --local inbound_steps ($from $results | $where 'action=add|action=change')
 
                 functions --erase ($functions_of $old_files)
                 complete --erase --command=($completions_of $old_files)
@@ -633,7 +634,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 for action in $actions
                     set --local word $words[($index_of $action $actions)]
 
-                    for step in ($where action=$action $results)
+                    for step in ($from $results | $where action=$action)
                         set --local plugin ($plugin_of $step | $decode)
                         set --local commit ($commit_of $step)
                         set --local functions ($files_of $step | $decode | $functions_of | $public_of)
