@@ -30,6 +30,11 @@ cd $__fish_config_dir
 @test 'install fails if a directory does not exist' \
     "$(fisher install ~/dotfiles/functions)" = 'failed     ~/dotfiles/functions: no such directory'
 
+command mkdir -p ~/dotfiles/newline/functions
+command touch ~/dotfiles/newline/functions/new\nline.fish
+@test 'install fails if a file name has a newline' \
+    "$(fisher install ~/dotfiles/newline)" = 'failed     ~/dotfiles/newline: newline in a file name'
+
 command mv fish_plugins ~/dotfiles
 command ln -s ~/dotfiles/fish_plugins fish_plugins
 fisher install owner/repo

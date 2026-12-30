@@ -360,6 +360,9 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
                     set --local files $source/$fish_dirs/*
 
+                    string match --quiet --regex -- \n $files
+                    and set error 'newline in a file name'
+
                     if set --query error[1]
                         $to_line \
                             plugin=($encode $plugin) \
