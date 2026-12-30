@@ -403,8 +403,12 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                             contains -- $file $old_files
                             and continue
 
-                            set --local file_in '* file='($home_to_tilde $file | $encode)' *'
-                            set --local owner (string match -- $file_in $old_records' ' | $plugin_of | $decode)
+                            set --local owner (
+                                for other in $old_records
+                                    contains -- $file ($files_of $other | $decode | $tilde_to_home)
+                                    and $plugin_of $other | $decode
+                                end
+                            )
                             set --local rival (
                                 for other in $manifest
                                     test "$other" = "$record"
