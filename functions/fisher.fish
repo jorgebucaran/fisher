@@ -669,13 +669,11 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                         'from '$old_commit 'to '$commit '('(string join ', ' $changes)')'
                                 end
                             case keep
-                                set --query argv[1]
-                                or continue
-
-                                if test $command = install
-                                    $to_line "$word  $plugin" 'at '$commit '(already installed)'
-                                else
-                                    $to_line "$word  $plugin" 'at '$commit '(already up to date)'
+                                switch ($to_line $command $argv)
+                                    case 'install *'
+                                        $to_line "$word  $plugin" 'at '$commit '(already installed)'
+                                    case 'update *'
+                                        $to_line "$word  $plugin" 'at '$commit '(already up to date)'
                                 end
                             case fail
                                 set --local error ($error_of $step | $decode)
