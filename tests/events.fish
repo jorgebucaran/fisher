@@ -32,7 +32,7 @@ end
 fisher install owner/repo owner/another
 @test 'install fires events after installing every plugin' -n "$another"
 @test 'update fails inside an event handler' \
-    "$output" = 'fisher: cannot update while fisher is running'
+    "$output" = 'fisher: cannot update while Fisher is running'
 
 function repo_uninstall --on-event repo_uninstall
     set --global files functions/another*

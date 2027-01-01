@@ -5,6 +5,13 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             return 2
     end
 
+    if not set --query argv[1]
+        fisher --help >&2
+        return 2
+    end
+
+    set --erase argv[1]
+
     set --query fisher_path
     or set --local fisher_path $__fish_config_dir
 
@@ -75,17 +82,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
         set --erase --universal $fisher_4_vars
     end
 
-    set --local records (
+    set --local fisher_records (
         test -e $fisher_records_file
         and string split \n <$fisher_records_file
     )
-
-    if not set --query argv[1]
-        fisher --help >&2
-        return 2
-    end
-
-    set --erase argv[1]
 
     switch "$command"
         case -v --version
@@ -110,12 +110,12 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             echo '       fisher install ~/dotfiles/fish         Install from a local directory'
             echo '       fisher list | fisher remove            Remove every plugin, Fisher included'
         case ls list
-            $plugin_of $records | $decode | $where --ignore-case -- "$argv[1]"
+            $plugin_of $fisher_records | $decode | $where --ignore-case -- "$argv[1]"
         case uninstall
             fisher remove $argv
         case install update remove
             if set --query fisher_running
-                echo "fisher: cannot $command while fisher is running" >&2
+                echo "fisher: cannot $command while Fisher is running" >&2
                 return 2
             end
 
@@ -136,7 +136,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 test -e $fish_plugins_file
                 and $lines_of <$fish_plugins_file | $url_to_plugin
             )
-            set --local old_records $records
+            set --local old_records $fisher_records
             set --local old_plugins ($plugin_of $old_records | $decode)
             set --local usage_error (
                 if contains -- $command install remove
@@ -245,7 +245,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             set --local temp_dir (command mktemp -d)
             or return 1
 
-            set --local manifest (
+            set --local records (
                 set --local plugins ($from $draft | $where action=fetch | $plugin_of | $decode)
                 set --local urls (
                     for plugin in $plugins
@@ -382,7 +382,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
                 set --local outbound_steps ($from $draft | $where action=remove)
 
-                for record in $manifest
+                for record in $records
                     set --local plugin ($plugin_of $record | $decode)
                     set --local source ($source_of $record | $decode)
                     set --local old_record $old_records[($index_of ($key_of $plugin) $old_records_map)]
@@ -409,7 +409,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 end
                             )
                             set --local rival (
-                                for other in $manifest
+                                for other in $records
                                     test "$other" = "$record"
                                     and continue
 
@@ -548,9 +548,9 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                 )
 
                 set --local results_map ($key_of ($plugin_of $results | $decode))
-                set --local records (
-                    for old_record in $old_records
-                        set --local plugin ($plugin_of $old_record | $decode)
+                set --local fisher_records (
+                    for record in $old_records
+                        set --local plugin ($plugin_of $record | $decode)
                         set --local step $results[($index_of ($key_of $plugin) $results_map)]
 
                         switch ($action_of $step)
@@ -558,7 +558,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 $record_of $step
                             case remove
                             case '*'
-                                echo $old_record
+                                echo $record
                         end
                     end
 
@@ -578,14 +578,14 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                         end
                     end
 
-                    for plugin in ($plugin_of $records | $decode)
+                    for plugin in ($plugin_of $fisher_records | $decode)
                         contains -- ($key_of $plugin) $fish_plugins_keys
                         or echo $plugin
                     end
                 )
 
-                if set --query records[1]
-                    string join \n -- $records >$fisher_records_file
+                if set --query fisher_records[1]
+                    string join \n -- $fisher_records >$fisher_records_file
                 else
                     command rm -f $fisher_records_file
                 end

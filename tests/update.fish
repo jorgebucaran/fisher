@@ -54,7 +54,7 @@ $TMPDIR/old-fish --command "
     source $(functions --details fisher)
     command rm -f $TMPDIR/old-fish
     fisher update owner/another"
-@test 'update works after fish is upgraded in the same shell' $status -eq 0
+@test 'update works after Fish is upgraded in the same shell' $status -eq 0
 
 command publish owner/another functions/locked.fish
 command chmod a-w functions
