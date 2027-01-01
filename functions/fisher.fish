@@ -111,10 +111,9 @@ function fisher --argument-names command --description 'A plugin manager for Fis
             echo '       fisher list | fisher remove            Remove every plugin, Fisher included'
         case ls list
             $plugin_of $records | $decode | $where --ignore-case -- "$argv[1]"
-        case install update remove uninstall
-            test $command = uninstall
-            and set command remove
-
+        case uninstall
+            fisher remove $argv
+        case install update remove
             if set --query fisher_running
                 echo "fisher: cannot $command while fisher is running" >&2
                 return 2
