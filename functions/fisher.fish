@@ -89,7 +89,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
     switch "$command"
         case -v --version
-            echo 'fisher, version 5.0.0'
+            echo 'fisher, version 5.1.0'
         case -h --help
             echo 'Usage: fisher install <plugin>...  Install plugins'
             echo '       fisher list                 List installed plugins'
