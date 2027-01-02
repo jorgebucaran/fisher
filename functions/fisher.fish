@@ -481,8 +481,6 @@ function fisher --argument-names command --description 'A plugin manager for Fis
 
                 set results (
                     set --local stuck_steps
-                    set --local failure_of string replace \
-                        --regex -- ".*?(?<file>/.+?)'?: (?<reason>.+)" '$file ($reason)'
 
                     for step in $plan
                         set --local error
@@ -492,7 +490,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 set --local files ($files_of $step | $decode | $tilde_to_home)
 
                                 if not set --local output (command rm -rf $files 2>&1)
-                                    set error 'cannot remove files' ($failure_of $output | $home_to_tilde)
+                                    set error 'cannot remove files' $output
                                     set --append stuck_steps $step
                                 end
                             case add change
@@ -513,10 +511,10 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                 if set --query conflicts[1]
                                     set error 'cannot copy files' $conflicts
                                 else if not set --local output (command rm -rf $old_files 2>&1)
-                                    set error 'cannot remove files' ($failure_of $output | $home_to_tilde)
+                                    set error 'cannot remove files' $output
                                 else if not set --local output (command mkdir -p $fisher_path 2>&1)
                                     or not set --local output (command mkdir -p $fisher_path/$fish_dirs 2>&1)
-                                    set error 'cannot create directories' ($failure_of $output | $home_to_tilde)
+                                    set error 'cannot create directories' $output
                                 else
                                     set --local new_files (
                                         for file in $files
@@ -527,7 +525,7 @@ function fisher --argument-names command --description 'A plugin manager for Fis
                                     set --local failures (
                                         for file in $new_files
                                             command cp -RL ($fisher_path_to $source $file) $file
-                                        end 2>&1 | $failure_of | $home_to_tilde
+                                        end 2>&1
                                     )
 
                                     if set --query failures[1]

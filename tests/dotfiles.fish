@@ -61,7 +61,7 @@ fisher install owner/repo
 
 command chmod a-w ~/.local/share
 set fisher_path ~/.local/share/plugins
-@test 'install fails if it cannot create $fisher_path' "$(fisher install owner/another)" = "\
-failed     owner/another: cannot create directories
-           ~/.local/share/plugins (Permission denied)"
+@test 'install fails if it cannot create $fisher_path' \
+    "$(fisher install owner/another | string match 'failed*')" = \
+    'failed     owner/another: cannot create directories'
 command chmod u+w ~/.local/share
